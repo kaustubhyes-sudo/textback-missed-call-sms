@@ -1,10 +1,33 @@
 # TextBack — Missed-Call Text-Back for Local Movers
 
-A missed-call text-back web service and operator dashboard built for local moving crews. When a mover cannot answer a mobile call while on a job, their carrier forwards the unanswered call after 20 seconds so the caller gets an immediate SMS inviting them to reply for a quote, and the business owner gets an instant SMS and email alert with the caller's reply.
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Twilio](https://img.shields.io/badge/Twilio-F22F46?logo=twilio&logoColor=white)](https://www.twilio.com/)
+[![Google Cloud Run](https://img.shields.io/badge/Google_Cloud_Run-4285F4?logo=googlecloud&logoColor=white)](https://cloud.google.com/run)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Status: Pilot testing](https://img.shields.io/badge/Status-Pilot_testing-yellow)](README.md#honest-status)
+
+> When a mover can't answer a mobile call while on a job, the caller gets an instant SMS inviting them to reply for a quote — and the owner gets an instant SMS + email alert with the reply. No app to install, no number change, no porting: standard conditional call forwarding + Twilio webhooks.
 
 Built as an independent personal project by **Kaustubh Joshi** (B.E. Mechanical Engineering + Automation Diploma).
 
----
+## See it in action
+
+| Call Assist — the field sales tool | Admin dashboard |
+|---|---|
+| ![Call Assist V4](docs/screenshots/call-assist.png) | ![Admin dashboard](docs/screenshots/dashboard.png) |
+
+*Call Assist is a single-file, offline-capable HTML/JS decision tree used on live calls: objection rebuttals, a missed-call loss calculator, and SMS follow-up templates. The dashboard is the operator view for calls, replies, settings, and reports.*
+
+## Contents
+
+- [How it works](#how-it-works)
+- [Key safeguards](#key-operational-safeguards)
+- [Architecture & stack](#architecture--stack)
+- [Quick start](#setup--configuration)
+- [Field call script](#field-call-script-call-assist-v4-publichtml)
+- [Honest status](#honest-status)
+- [What's in / what's out](#what-is-and-isnt-in-this-repository)
 
 ## How It Works
 
@@ -164,3 +187,7 @@ Open `call-assist-v4-public.html` directly in any modern browser (no build step 
 - All credentials, tokens, passwords, live dashboard URLs, cloud project IDs, bucket names, and real phone numbers or email addresses (`.env`, `secrets.json`, live database backups)
 - Post-trial commercial pricing, fee structures, and billing calculators beyond `$0 upfront + free trial`
 - Legal agreements, internal business decision docs, private test-gate logs, and mover prospect lists / outreach notes
+
+## License
+
+MIT — see [LICENSE](LICENSE).
