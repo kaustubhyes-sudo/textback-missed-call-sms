@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "textback"
+version = "5.0.0"
+description = "Missed-call text-back for small businesses (Twilio webhooks, standard library only)"
+requires-python = ">=3.11"
+dependencies = []  # runtime is standard library only, on purpose
+
+[project.optional-dependencies]
+dev = ["ruff", "mypy", "coverage"]
+
+[project.scripts]
+textback = "textback.__main__:main"
+
+[tool.setuptools]
+packages = ["textback"]
+
+[tool.ruff]
+extend-exclude = ["build", "dist"]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "S", "A", "C4", "RET"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S104", "S105", "S106", "S108", "S310", "S603", "S607", "S608"]
+"textback/*.py" = ["E501"]  # HTML-producing lines are long; formatting is not enforced
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["textback"]
+
+[tool.coverage.run]
+source = ["textback"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true

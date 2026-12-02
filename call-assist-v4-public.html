@@ -1,0 +1,1543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Call Assist V4 (Public Redacted Edition) — Moving Text-Back</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f1e9;--sf:#fffdf8;--s2:#e9e5da;--ink:#17211e;--mu:#5c6863;--ln:#c9cec8;
+  --ac:#087f6d;--ai:#f7fffc;--as:#d9eee8;--wm:#d85f3f;--ws:#f6ddd5;--ok:#157347;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#111816;--sf:#18221f;--s2:#22302c;--ink:#f1f4ec;--mu:#aebbb5;--ln:#394842;
+    --ac:#4dc2a7;--ai:#0e2420;--as:#193d35;--wm:#f28868;--ws:#482c25;--ok:#5ad19a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111816;--sf:#18221f;--s2:#22302c;--ink:#f1f4ec;--mu:#aebbb5;--ln:#394842;
+  --ac:#4dc2a7;--ai:#0e2420;--as:#193d35;--wm:#f28868;--ws:#482c25;--ok:#5ad19a;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.42 Manrope,system-ui,-apple-system,sans-serif;touch-action:manipulation}
+button,input,select,textarea{font:inherit;color:inherit;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{
+  outline:2px solid var(--ac);outline-offset:2px;
+}
+
+.app{max-width:1160px;margin:0 auto;padding:12px 14px 96px}
+.top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;flex:1;min-width:185px}
+.brand b{font-size:1.08rem;letter-spacing:-.02em}
+.pill{border:1px solid var(--ln);background:var(--s2);border-radius:999px;padding:4px 10px;font-size:.75rem;font-weight:800;color:var(--mu);cursor:pointer;min-height:32px}
+.pill.live{background:var(--as);color:var(--ac);border-color:var(--ac)}
+.pill.warn{background:var(--ws);color:var(--wm);border-color:var(--wm)}
+.tb{border:1px solid var(--ln);background:var(--sf);border-radius:999px;padding:5px 11px;cursor:pointer;font-weight:700;font-size:.77rem;min-height:33px;transition:border-color .12s,background .12s}
+.tb:hover:not(:disabled){border-color:var(--ac)}
+.tb:disabled{opacity:.42;cursor:not-allowed}
+.tb.on{background:var(--wm);color:#fff;border-color:var(--wm)}
+.tb.ac{background:var(--as);color:var(--ac);border-color:var(--ac)}
+
+.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:10px 0 12px}
+.prog i{height:5px;border-radius:9px;background:var(--ln);transition:background .15s}
+.prog i.d{background:var(--ac)}
+
+/* Quick Edit Drawer between calls */
+.qedit{background:var(--sf);border:2px solid var(--ac);border-radius:18px;padding:14px 16px;margin-bottom:12px;display:none}
+.qedit.open{display:block}
+.qehd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.qehd b{font-size:.9rem;color:var(--ac)}
+.qegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qegrid2{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+@media(max-width:760px){.qegrid,.qegrid2{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.qegrid,.qegrid2{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.chip{border:1px solid var(--ln);background:var(--s2);border-radius:999px;padding:5px 10px;font-size:.74rem;font-weight:700;cursor:pointer;min-height:32px}
+.chip:hover{border-color:var(--ac)}
+.chip.on{background:var(--ac);color:var(--ai);border-color:var(--ac)}
+
+/* Single-Focus Layout by Default; Side Drawer Reveals on Demand */
+.wrap{display:grid;grid-template-columns:1fr;gap:14px;align-items:start;max-width:820px;margin:0 auto}
+.wrap.with-side{max-width:1160px;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr)}
+@media(max-width:920px){.wrap.with-side{grid-template-columns:1fr}}
+
+.card,.side{background:var(--sf);border:1px solid var(--ln);border-radius:20px}
+.side{padding:12px;display:none}
+.wrap.with-side .side{display:block}
+
+.hd{display:flex;gap:8px;align-items:center;padding:16px 20px 0;flex-wrap:wrap}
+.num{background:var(--as);color:var(--ac);border-radius:8px;padding:3px 8px;font:800 .75rem monospace}
+.eb{color:var(--mu);font-weight:800;font-size:.73rem;letter-spacing:.07em}
+.bd{padding:12px 20px 20px}
+.ctx{margin-bottom:10px;padding:8px 12px;background:var(--s2);border-left:3px solid var(--ac);border-radius:8px;font-size:.83rem}
+.cueleg{display:flex;flex-wrap:wrap;gap:10px;font-size:.71rem;color:var(--mu);margin-bottom:8px}
+
+/* Spoken Script Formatting */
+.say{margin:0;font-size:clamp(1.2rem,2.2vw,1.8rem);font-weight:700;line-height:1.42;letter-spacing:-.02em}
+.say.sm{font-size:clamp(1.05rem,1.75vw,1.38rem);line-height:1.42}
+.say[contenteditable]{outline:2px dashed var(--wm);padding:8px;border-radius:10px}
+.tok{color:var(--ac);background:var(--as);border-radius:5px;padding:0 5px;font-weight:800}
+.ph{color:var(--wm);text-decoration:underline dotted;font-weight:800}
+.punch{color:var(--ac);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.pause1{display:inline-block;color:var(--mu);font-weight:800;padding:0 3px;opacity:.85}
+.pause2{display:inline-block;background:var(--ws);color:var(--wm);border-radius:999px;padding:0 7px;margin:0 3px;font-size:.78em;font-weight:800;vertical-align:baseline}
+.cuetag{display:inline-block;background:var(--s2);border:1px solid var(--ac);color:var(--ac);border-radius:7px;padding:1px 7px;font-size:.72rem;font-weight:800;letter-spacing:.03em;margin-right:6px;vertical-align:middle}
+
+.aside{margin-top:12px;padding:9px 12px;background:var(--as);border-radius:10px;font-size:.82rem}
+.ready{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.rc{border:1px solid var(--ln);background:var(--s2);border-radius:999px;padding:5px 11px;font-size:.74rem;font-weight:700;cursor:pointer;min-height:32px}
+.rc.ok{background:var(--as);color:var(--ac);border-color:transparent}
+.rc.miss{background:var(--ws);color:var(--wm);border-color:var(--wm)}
+
+/* Progressive Disclosure Controls inside Cards */
+.revbtn{border:1px dashed var(--ln);background:var(--s2);color:var(--ink);border-radius:11px;padding:8px 12px;font-size:.78rem;font-weight:800;cursor:pointer;margin-top:10px;width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center}
+.revbtn:hover{border-color:var(--ac);color:var(--ac)}
+.revbtn.warn-rev{border-color:var(--wm);background:var(--ws);color:var(--ink)}
+.revbtn.warn-rev:hover{border-color:var(--ac);background:var(--as);color:var(--ac)}
+.revbox{margin-top:6px;padding:11px 13px;background:var(--s2);border-left:3px solid var(--ac);border-radius:10px;font-size:.88rem;line-height:1.45;display:none}
+.revbox.open{display:block}
+.revbox p{margin:0 0 8px}
+.revbox p:last-child{margin-bottom:0}
+
+/* Progressive Number Selector + On-Demand Calculator */
+.numwrap{margin-top:14px;border:1px solid var(--ln);border-radius:14px;padding:12px;background:var(--s2)}
+.tchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.tc{border:1px solid var(--ln);background:var(--sf);border-radius:10px;padding:8px 12px;font-weight:800;font-size:.84rem;cursor:pointer;min-height:42px;min-width:56px;text-align:center}
+.tc:hover{border-color:var(--ac)}
+.tc.on{background:var(--ac);color:var(--ai);border-color:var(--ac)}
+.step2reveal{margin-top:10px;padding-top:10px;border-top:1px dashed var(--ln)}
+.saymath{margin-top:12px;padding:12px 14px;background:var(--sf);border:2px solid var(--ac);border-radius:12px}
+.saymath b.lbl{display:block;font-size:.71rem;letter-spacing:.05em;color:var(--ac);margin-bottom:4px}
+.saymath .line{font-size:1.08rem;font-weight:800;line-height:1.38}
+
+.calcbox{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:10px;margin-top:8px}
+.calcdisp{background:var(--s2);border:1px solid var(--ln);border-radius:8px;padding:7px 9px;text-align:right;font-family:monospace;margin-bottom:7px}
+.calcdisp .expr{font-size:.74rem;color:var(--mu);min-height:16px}
+.calcdisp .val{font-size:1.2rem;font-weight:800}
+.calcdisp .half{font-size:.74rem;color:var(--ac);font-weight:800}
+.kpad{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.kpad button{min-height:40px;border:1px solid var(--ln);background:var(--s2);border-radius:8px;font-weight:800;font-size:.9rem;cursor:pointer}
+.kpad button:active{transform:scale(.97)}
+.kpad button.op{background:var(--as);color:var(--ac);border-color:var(--ac)}
+.kpad button.eq{background:var(--ac);color:var(--ai);border-color:var(--ac)}
+
+/* Path Option Buttons */
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+@media(max-width:600px){.opts{grid-template-columns:1fr}}
+.opt{display:flex;gap:8px;align-items:center;min-height:52px;border:1px solid var(--ln);background:var(--s2);border-radius:13px;padding:10px 13px;text-align:left;font-weight:800;font-size:.88rem;cursor:pointer;transition:border-color .12s,transform .08s}
+.opt:hover{border-color:var(--ac)}
+.opt:active{transform:scale(.99)}
+.opt i{font:700 .72rem monospace;color:var(--mu);font-style:normal;flex-shrink:0}
+.opt span{margin-left:auto;color:var(--ac);flex-shrink:0}
+.opt.pri{background:var(--ac);color:var(--ai);border-color:var(--ac)}
+.opt.pri i,.opt.pri span{color:var(--ai)}
+
+/* Objection Category Accordion inside Router */
+.catgroup{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.catbtn{display:flex;justify-content:space-between;align-items:center;width:100%;padding:11px 14px;border:1px solid var(--ln);background:var(--s2);border-radius:12px;font-weight:800;font-size:.85rem;cursor:pointer;text-align:left}
+.catbtn:hover,.catbtn.open{border-color:var(--ac);background:var(--as);color:var(--ac)}
+.catbtn.highlight{border-color:var(--wm);background:var(--ws)}
+.catbtn.highlight.open{border-color:var(--ac);background:var(--as);color:var(--ac)}
+.catlist{display:none;grid-template-columns:1fr 1fr;gap:7px;padding:4px 0 4px}
+@media(max-width:600px){.catlist{grid-template-columns:1fr}}
+.catlist.open{display:grid}
+
+label{display:block;font-size:.7rem;font-weight:800;color:var(--mu);margin:6px 0 3px;letter-spacing:.04em}
+input,select,textarea{width:100%;border:1px solid var(--ln);background:var(--s2);border-radius:10px;padding:8px 10px;min-height:38px}
+.tabs{display:flex;gap:5px;margin-bottom:8px}
+.tabs button{flex:1;border:1px solid var(--ln);background:var(--s2);border-radius:10px;padding:8px 2px;font-weight:800;font-size:.77rem;cursor:pointer;min-height:38px}
+.tabs button.on{background:var(--ac);color:var(--ai);border-color:var(--ac)}
+.pc{border:1px solid var(--ln);border-radius:12px;padding:10px;margin:8px 0;background:var(--s2)}
+.pc b{display:block;margin-bottom:3px}
+.pc.qon{border-color:var(--ac);background:var(--as)}
+details{border:1px solid var(--ln);border-radius:10px;padding:8px 10px;margin:6px 0}
+summary{font-weight:800;cursor:pointer;font-size:.84rem}
+table{width:100%;border-collapse:collapse;font-size:.74rem;margin-top:8px}
+td{border-bottom:1px solid var(--ln);padding:5px 3px;vertical-align:top}
+.del{border:none;background:none;color:var(--mu);cursor:pointer;font-weight:800;padding:0 4px}
+.del:hover{color:var(--wm)}
+.row{display:flex;gap:6px;align-items:center}
+.row>*{flex:1}
+.mini{font-size:.76rem;color:var(--mu)}
+.smswrap{margin-top:12px;padding:11px 12px;background:var(--s2);border:1px solid var(--ln);border-radius:12px}
+.smswrap .mini{display:block;margin-bottom:4px;font-weight:700}
+.warntag{display:inline-block;background:var(--ws);color:var(--wm);border:1px solid var(--wm);border-radius:6px;padding:2px 8px;font-size:.71rem;font-weight:800;margin-bottom:6px;letter-spacing:.02em}
+.chkitem{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--ln);border-radius:10px;margin:5px 0;background:var(--s2);cursor:pointer;font-size:.82rem;font-weight:700}
+.chkitem input{width:18px;height:18px;min-height:18px;margin:1px 0 0;flex-shrink:0;accent-color:var(--ac)}
+.chkitem.done{background:var(--as);border-color:var(--ac);color:var(--ac)}
+.lockgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+@media(max-width:520px){.lockgrid{grid-template-columns:1fr}}
+
+.dock{position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--sf);border-top:1px solid var(--ln);display:flex;gap:8px;justify-content:center;z-index:20}
+.dock button{flex:1;max-width:340px;min-height:46px;border:1px solid var(--wm);background:var(--ws);border-radius:12px;font-weight:800;cursor:pointer;color:var(--ink);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <b>Call Assist V4 <span class="mini">(Public Redacted)</span></b>
+      <button class="pill" id="mpill" type="button" title="Quick-edit mover & demo slots (Q)">No mover &#9998;</button>
+      <button class="pill" id="tmr" type="button" title="Call timer — tap to start/pause, double-click to reset" aria-label="Call timer">00:00</button>
+    </div>
+    <button class="tb ac" id="qeBtn" type="button" title="Quick edit mover & days between calls (Q)">Quick Edit</button>
+    <button class="tb" id="bk" type="button" title="Go back (Left Arrow)">&larr; Back</button>
+    <button class="tb" id="cu" type="button" title="Toggle Cue view (C)">Spoken view</button>
+    <button class="tb" id="ed" type="button" title="Edit script lines (E)">Edit: off</button>
+    <button class="tb" id="sideBtn" type="button" title="Reveal Prep, Yard, Offer, Q&A, or Call Log (P)">Panel: Hidden</button>
+    <button class="tb" id="th" type="button" title="Cycle theme: Auto / Dark / Light">Theme: Auto</button>
+    <button class="tb" id="rs" type="button" title="Restart call from step 00">Restart</button>
+  </header>
+
+  <div class="prog" aria-label="Call progress"><i></i><i></i><i></i><i></i></div>
+
+  <!-- Quick-Edit Floating Strip for between-call speed -->
+  <section id="qedit" class="qedit" aria-label="Quick edit variables between calls">
+    <div class="qehd">
+      <b>Quick Between-Call Editor (Auto-Saves)</b>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="tb ac" id="qeNew" type="button">+ New Mover</button>
+        <button class="tb" id="qeGo" type="button">Reset to 00 &amp; Close</button>
+        <button class="tb" id="qeClose" type="button">Close</button>
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:6px">
+      <input id="qeQuickLine" placeholder="Fast type &amp; press Enter: Alex, Example Moving Co., 123 Main St, 250-555-0183, 5-truck fleet" />
+      <button class="tb ac" id="qeApplyLine" type="button" style="flex:0 0 auto">Apply</button>
+    </div>
+    <div class="qegrid">
+      <div><label>OWNER NAME ({name})</label><input data-qf="name" data-qs="m" placeholder="e.g. Alex"></div>
+      <div><label>COMPANY ({co})</label><input data-qf="co" data-qs="m" placeholder="e.g. Example Moving Co."></div>
+      <div><label>YARD ADDRESS ({addr})</label><input data-qf="addr" data-qs="m" placeholder="e.g. 123 Main St"></div>
+    </div>
+    <div class="qegrid2">
+      <div><label>DIRECT CELL ({cell})</label><input data-qf="cell" data-qs="m" placeholder="250-555-0183"></div>
+      <div><label>SLOT A ({d1})</label><input data-qf="d1" data-qs="s" placeholder="Tuesday, Dec 8 at 9:00 a.m."></div>
+      <div><label>SLOT B ({d2})</label><input data-qf="d2" data-qs="s" placeholder="Friday, Dec 11 at 9:00 a.m."></div>
+      <div><label>CALLBACK ({cb})</label><input data-qf="cb" data-qs="s" placeholder="Thursday afternoon"></div>
+    </div>
+    <div class="qegrid2" style="grid-template-columns:1fr 1fr;margin-top:6px">
+      <div><label>DETAIL HOOK ({obs})</label><input data-qf="obs" data-qs="m" placeholder="e.g. Local Victoria crew"></div>
+      <div><label>YOUR REAL CELL # ({my})</label><input data-qf="my" data-qs="s" placeholder="250-555-0183"></div>
+    </div>
+    <div class="chips" aria-label="One-tap slot presets">
+      <span class="mini" style="align-self:center;margin-right:4px">1-tap Slot A/B:</span>
+      <button type="button" class="chip" data-slot="Tuesday, Dec 8 at 9:00 a.m.">Tue Dec 8 &middot; 9 AM</button>
+      <button type="button" class="chip" data-slot="Friday, Dec 11 at 9:00 a.m.">Fri Dec 11 &middot; 9 AM</button>
+      <button type="button" class="chip" data-slot="Friday at 9:00 a.m.">Fri 9 AM</button>
+      <button type="button" class="chip" data-slot="Tuesday at 9:00 a.m.">Tue 9 AM</button>
+    </div>
+    <div class="chips" aria-label="One-tap detail hook presets">
+      <span class="mini" style="align-self:center;margin-right:4px">1-tap Hook ({obs}):</span>
+      <button type="button" class="chip" data-obs="Local Victoria crew">Local Victoria</button>
+      <button type="button" class="chip" data-obs="Missed my test call">Missed test call</button>
+      <button type="button" class="chip" data-obs="4.9★ Google reviews">4.9&#9733; reviews</button>
+      <button type="button" class="chip" data-obs="Busy Westshore crew">Westshore crew</button>
+    </div>
+  </section>
+
+  <!-- Focus Stage (Single Card by Default; Side Panel Reveals When Clicked) -->
+  <div class="wrap" id="wrap">
+    <main id="main" aria-live="polite"></main>
+    <aside class="side" id="side" aria-label="Prep, yard setup, offer summary, Q and A, and call log">
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div id="pane"></div>
+    </aside>
+  </div>
+
+  <!-- Emergency Call Recovery Dock -->
+  <nav class="dock" aria-label="Emergency call recovery">
+    <button id="b1" type="button">He asked something else</button>
+    <button id="b2" type="button">About to hang up</button>
+    <button id="b3" type="button">Silence</button>
+  </nav>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)};
+var KEY="kj-call-v4",OLD_KEY="kj-call-v1";
+var S=load(),hist=Array.isArray(S.hist)?S.hist:[],cur="",edit=false,qeOpen=false,sideOpen=Boolean(S.sideOpen),tab="prep",skip=false,showAllLog=false,bulkOpen=false,tSec=0,tInt=null,tOn=false;
+var calcOpen=false,calcExpr="",calcAns="0",calcLastEq=false,openCat="";
+
+var DEFAULT_QA=[
+  ["Wrong Caller ID name / TextNow number?","Haha, good catch — that’s a recycled outreach number so the caller ID still shows whoever had it before me. •• I keep cold calls off my main cell so active clients can always reach me. Your setup never touches a third-party number — it runs straight off your existing line and carrier. Happy to text you from my real local cell right now."],
+  ["I don't want to be your lab rat / guinea pig","Fair enough — nobody wants to be a lab rat. A lab rat takes the risk; here, *I* take 100% of the risk. •• It’s *$0 upfront* with a *free trial*, we test every exact word on your own phone at your yard for 10 minutes before a single customer ever sees it, and you hold a *5-second dialer shutoff code* the whole time. If it doesn’t bring you real move quotes, you dial that code and turn it off with zero obligation."],
+  ["Who else in Victoria is using this? / Other movers?","You’d be my *first* Victoria moving partner — and that’s the exact reason you get a free 10-minute yard test, a *$0 upfront free trial*, and my direct cell so I personally watch your setup and fine-tune every reply to your crew."],
+  ["What if it bugs out or sends weird texts?","Two safeguards prevent that: first, it’s not free-roaming AI — we pre-program your exact wording and test it live on your own phone at your yard first; second, it enforces a *1-hour cooldown* per caller and you hold a *5-second shutoff code* to stop it instantly."],
+  ["What if this is a side project & you disappear?","Your phone number and carrier never leave your control — it’s just standard conditional forwarding on your existing line. •• Even if my laptop fell in the ocean tomorrow, your phone still rings normally and one dialer code turns forwarding off in *5 seconds*."],
+  ["Why let a new vendor touch my business line?","I never touch your carrier account, SIM card, or VoIP login — you dial the conditional-forward code on your own phone right in front of me, and it only triggers when a mobile call goes unanswered for *20 seconds*."],
+  ["Come back once you have 5–10 other movers","Totally fair — once more local crews are running, I won’t be doing personal hands-on yard setups with a *$0 upfront free trial* anymore. •• Coming on early gets you hands-on tuning and a free trial with zero obligation if you shut it off."],
+  ["Are you passing my callers to competitors?","Never — I’m only onboarding *one* pilot crew right now so I can focus 100% on your line, your customer numbers stay completely private to your business, and every text transcript gets emailed straight to you as proof."],
+  ["I call every missed number back myself at 5 PM for free","That’s great that you follow up — tell me honestly, when you call those numbers back at 5 PM, do they become your clients, or say *'No worries, I already booked another mover'*? •• Google shoppers book whoever responds in 20 seconds."],
+  ["We have a 24/7 receptionist / SmartMoving","Having a 24/7 receptionist is great — where crews still lose jobs is when their queue backs up during peak hours or callers hang up on hold during a warm transfer. •• Our *20-second forward* sits behind your receptionist so there’s zero routing clash and zero double texts."],
+  ["Tried auto-text before & hated it","Generic auto-responders fire too fast and spam landlines. •• Ours fixes all four: *20-second delay* so your crew answers first, *mobile-only* filter, *1-hour cooldown*, and *custom wording* in your own brand voice + 5s dialer shutoff."],
+  ["How much does it cost?","Your 10-minute yard test and *free trial* are completely *$0 upfront*. •• [Post-trial commercial terms redacted in public version.] •• Wrong numbers, non-replies, landlines, and *STOP* messages never count as qualified leads."],
+  ["Just email me a brochure","An email brochure won’t show you what your customer actually feels. •• In *10 minutes* at your yard *{d1}*, I’ll trigger a live test straight to your own cell so you can chat with the flow yourself and see how natural it sounds."],
+  ["Busy / call me later","Totally fair · move days are chaotic. •• Let me text you a quick 3-line summary from my real cell and check back *{cb}* · is this your direct cell?"],
+  ["Talk to my business partner / wife first","Makes total sense — that’s actually why the 10-minute test and *free trial* are *$0 upfront* with a *5-second shutoff code*. •• You don’t need budget approval to test it live — or if your partner’s at the yard *{d1}*, I’ll show you both in 10 minutes."],
+  ["We’re already booked solid","That’s awesome — and the people calling today are booking *3 to 6 weeks out*, so catching those fills next month’s calendar with higher-margin moves — starting with a *$0 upfront free trial*."],
+  ["Not interested","Fair enough — quick honesty check before I let you go: is it because you rarely miss calls on jobs, or because you already have instant text-back running?"],
+  ["VoIP / OpenPhone / RingCentral?","Works cleanly there too · your exact cell, OpenPhone, RingCentral, or carrier stays 100% untouched. •• It’s just *20-second conditional forwarding* when unanswered — and one dialer code turns it off in *5 seconds*."],
+  ["Does it quote prices / text while driving?","It never guesses or quotes prices — it collects their *move date, size, and addresses* in your own wording and pings your cell and email right away so you or dispatch send the real quote when you’re parked."],
+  ["Spam / landlines / repeat callers?","Never. •• It only texts *mobile callers* back (skips landlines and spam completely) and enforces a strict *1-hour cooldown* per caller so repeat callers never get duplicate texts."],
+  ["Do I need to install an app?","Zero new apps or logins. •• Leads land straight in your regular text messages and email inbox with the full transcript."],
+  ["We have a website contact form","Web forms sit in an inbox · callers dial because they want an answer *right now*. •• An instant *20-second* text keeps them from calling the next mover on Google."],
+  ["Customer privacy & legal in Canada (CASL)?","*100% private* to your crew — customer numbers are never shared or resold — and it’s completely *CASL-compliant* because it only replies once to someone who just dialed you, with automatic *Reply STOP* built in."],
+  ["What counts as a qualified lead vs junk?","Strict rule: only mobile replies within *24 hours* asking about a move quote, price, availability, or dropping their address count. •• Every qualified lead emails you the *full text transcript as proof* — *STOP*, wrong numbers, landlines, and hang-ups never count."],
+  ["Why are you calling from a weird number?","Good catch · I dial from a separate outreach line so my main cell doesn’t get flagged as spam. •• Your setup runs straight off your own line and carrier — happy to text you from my real cell right now."],
+  ["Do I have to get a new phone number?","You don’t need a new number at all. •• People call your normal number · and when you miss it for 20 seconds · it texts them right back."]
+];
+
+function hashStr(str){var h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+function localDate(){var d=new Date(),p=function(n){return n<10?"0"+n:""+n};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
+function localTime(){var d=new Date(),p=function(n){return n<10?"0"+n:""+n};return p(d.getHours())+":"+p(d.getMinutes())}
+
+function load(){
+  var base={schema:4,m:{},cur:"",log:[],s:{},cue:false,sideOpen:false,q:"",theme:"auto",hist:[],node:"start",qa:null,ov4:{}};
+  try{
+    var raw=localStorage.getItem(KEY)||localStorage.getItem(OLD_KEY);
+    var d=JSON.parse(raw);
+    if(d&&typeof d==="object"){
+      if(d.m&&typeof d.m==="object")base.m=d.m;
+      if(typeof d.cur==="string")base.cur=d.cur;
+      if(Array.isArray(d.log))base.log=d.log;
+      if(d.s&&typeof d.s==="object")base.s=d.s;
+      base.cue=Boolean(d.cue);
+      base.sideOpen=Boolean(d.sideOpen);
+      if(/^(auto|light|dark)$/.test(d.theme))base.theme=d.theme;
+      if(Array.isArray(d.hist))base.hist=d.hist;
+      if(typeof d.node==="string")base.node=d.node;
+      if(Array.isArray(d.qa))base.qa=d.qa;
+      if(d.ov4&&typeof d.ov4==="object")base.ov4=d.ov4;
+    }
+  }catch(e){}
+  if(!base.s.d1)base.s.d1="Tuesday, Dec 8 at 9:00 a.m.";
+  if(!base.s.d2)base.s.d2="Friday, Dec 11 at 9:00 a.m.";
+  if(!base.s.cb)base.s.cb="Thursday afternoon";
+  return base;
+}
+function save(){S.hist=hist;S.node=cur;S.sideOpen=sideOpen;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function mv(){return S.m[S.cur]||null}
+function ensureMover(){
+  if(mv())return mv();
+  var id="m"+Date.now();
+  S.m[id]={name:"",co:"",obs:"",addr:"",cell:"",notes:"",lock:{},ov4:{}};
+  S.cur=id;
+  return S.m[id];
+}
+function val(k){
+  if(/^(d1|d2|cb|job|my|miss|missLow|missHigh|missLabel|caps)$/.test(k))return S.s[k]||"";
+  var m=mv();return m&&m[k]||"";
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+function ovs(){var m=mv();if(m){m.ov4=m.ov4||{};return m.ov4}S.ov4=S.ov4||{};return S.ov4}
+function getOv(key,canon){
+  var entry=ovs()[key];
+  if(entry==null)return{text:null,stale:false};
+  if(typeof entry==="object"&&typeof entry.text==="string"){
+    var ch=hashStr(canon);
+    return{text:entry.text,stale:Boolean(entry.base&&entry.base!==ch)};
+  }
+  return{text:null,stale:false};
+}
+function setOv(key,text,canon){ovs()[key]={text:text,base:hashStr(canon)};save()}
+
+function sub(s){
+  var out=esc(s);
+  out=out.replace(/\[([^\]]+)\]/g,'<span class="cuetag">$1</span>');
+  out=out.replace(/\*([^*]+)\*/g,'<b class="punch">$1</b>');
+  out=out.replace(/\{(\w+)\}/g,function(_,k){
+    var v=val(k);
+    return v?'<b class="tok">'+esc(v)+'</b>':'<u class="ph">'+esc(k)+'</u>';
+  });
+  out=out.replace(/••/g,'<span class="pause2" title="0.7s pause">••</span>');
+  out=out.replace(/·/g,'<span class="pause1" title="0.3s breath">·</span>');
+  out=out.replace(/\n/g,'<br>');
+  return out;
+}
+
+function o(l,n,p,q){return{l:l,n:n,p:p,q:q}}
+var N={};
+function A(id,st,num,lb,t,c,n,op,rev){N[id]={st:st,num:num,lb:lb,t:t,c:c,n:n,op:op,rev:rev||null}}
+var BK=[o("Back to the Offer (Book 9 AM)","ask",1),o("Another question / pushback","obj")];
+
+var CALLER_ID_REV={
+  btn:"▸ Wrong Caller ID name on his screen? (Tap if he asks)",
+  html:'<p><b>If he asks right away (“My caller ID says someone else — who is this?”):</b><br>“Haha, good catch — that’s a recycled outreach number so the caller ID still shows whoever had it before me. I keep cold calls off my main cell so active clients can always reach me. It’s <b>Kaustubh</b> — local here in Victoria. I help moving crews stop losing jobs to missed calls…”</p><p><b>If he pushes back on trust:</b><br>“Your setup never touches a third-party number — it runs straight off your existing business number and carrier, so your caller ID stays 100% yours. Happy to text you from my real local cell right now.”</p>'
+};
+
+/* ==========================================================================
+   PROGRESSIVE-DISCLOSURE DECISION TREE (FIELD-READY 97+ FLOW)
+   ========================================================================== */
+
+// STEP 00: PICKUP
+A("start",1,"00","PICKUP — CONFIRM FIRST",
+  "[SPEAK INSTANTLY — THEN WAIT FOR \"YEAH\"]\n“Hey · is this *{name}*?”",
+  "[WAIT] “Hey · is this *{name}*?”",
+  "Stop talking the instant you say his name. Wait for 'Yeah' before tapping 1. (If an AI Screener / Google Call Screen answers, tap 2.)",
+  [
+    o("He said 'Yeah' / 'Speaking'","opener",1),
+    o("AI Call Screener / Google Screen","ai_screen"),
+    o("Voicemail","vm"),
+    o("Bad time / walking into job","resched"),
+    o("Not the owner","owner")
+  ],
+  CALLER_ID_REV
+);
+
+// AI CALL SCREENER BYPASS (Google Call Screen / Apple Live Voicemail / AI Bot)
+A("ai_screen",1,"AI","AI CALL SCREENER — 6-WORD BYPASS",
+  "[SPEAK CALMLY, THEN STOP & WAIT 4 SECONDS]\n“Hey · it’s *Kaus-tubh* in Victoria ·· quick question for *{name}*.”",
+  "“Hey · *Kaus-tubh* in Victoria ·· quick question for *{name}*.” [WAIT 4s]",
+  "NEVER pitch an AI screener! Say ONLY those words so it transcribes cleanly onto {name}'s screen like a real local caller, then wait silently to see if he picks up or sends to voicemail.",
+  [
+    o("Human picked up! → Start Opener","opener",1),
+    o("Dropped to Voicemail","vm"),
+    o("AI hung up / dead end → Log","finish")
+  ],
+  {
+    btn:"▸ What if the AI asks “What is this regarding?” or “Can I take a message?”",
+    html:'<p><b>If Google Call Screen asks “What is this regarding?”:</b><br>“Just a quick local question for <b>the owner</b> — thanks.” <i>(Keep it under 6 words and stop talking so you do not trigger spam filters.)</i></p><p><b>If an AI Receptionist asks “How can I help you?”:</b><br>“Hey, it’s Kaustubh in Victoria — can you connect me with <b>the owner</b>, or let me know when they are back in the office?”</p>'
+  }
+);
+
+// STEP 01: <8s OPENER + DUAL DISCOVERY QUESTIONS (Hold Yard CTA until Step 04!)
+A("opener",1,"01","OPENER (< 8 SEC) + DISCOVERY",
+  "“Hey *{name}* · it’s *Kaus-tubh* ·· local here in Victoria.\nI help moving crews *STOP* losing jobs to missed calls. ••\nQuick question: *how many calls do you miss per week*, and *what’s an average job worth to you*?”",
+  "*{name}* · *Kaus-tubh* Victoria · *STOP* losing jobs · how many calls missed/wk + avg job value?",
+  "Keep it under 8 seconds. HOLD your 9:00 AM yard ask until after you calculate his weekly loss!",
+  [
+    o("He gave his numbers (calls/wk & avg $)","numbers",1),
+    o("He told how calls get handled (VM / 5 PM / receptionist)","disc"),
+    o("Threw an objection right away","obj"),
+    o("Bad time / Not the owner","resched")
+  ],
+  CALLER_ID_REV
+);
+
+A("resched",1,"01","QUICK RESCHEDULE",
+  "“No worries at all ·•\nmorning or afternoon better tomorrow?”",
+  "No worries · morning or afternoon tomorrow?",
+  "Pick one concrete slot, then log.",
+  [o("Finish & log","finish",1)]
+);
+
+A("owner",1,"01","FIND THE OWNER",
+  "“No problem ·•\nwhen’s the best time to catch *{name}*?”",
+  "Best time to catch *{name}*?",
+  "Don’t pitch the gatekeeper.",
+  [o("Finish & log","finish",1)]
+);
+
+A("vm",1,"VM","VOICEMAIL",
+  "“Hey *{name}* · *Kaus-tubh* here in Victoria. ••\nI set up missed-call text-back for moving crews · so missed calls don’t go to the next mover.\n*$0 upfront* and a *free trial*. ••\nI’ll try you again *{cb}*.”",
+  "*{name}*, *Kaus-tubh* Victoria · *$0* upfront + *free trial* · *{cb}*",
+  "Keep it crisp—send your follow-up SMS from your real cell rather than TextNow.",
+  [o("Finish & log","finish",1)]
+);
+
+// STEP 02: DISCOVERY ROUTER (Only shown if he didn't give numbers yet)
+A("disc",2,"02","DISCOVERY — WHAT HAPPENS TO MISSED CALLS?",
+  "“When you’re *OUT* on a job · and someone calls ·\nwhat happens to that caller *right now*?”",
+  "Out on a job · customer calls · what happens?",
+  "Tap the exact path that matches what he just said:",
+  [
+    o("Already said “they call next mover” → Get Numbers","numbers",1),
+    o("“Goes to voicemail”","pv"),
+    o("“I call back at 5 PM myself”","cb5pm"),
+    o("“We have a 24/7 receptionist / dispatch”","rec24"),
+    o("“I never miss calls”","pn"),
+    o("“We use SmartMoving / CRM”","ps"),
+    o("“Mostly lead sites / referrals”","pg")
+  ]
+);
+
+function P(id,num,lb,t,c,y,nn){
+  A(id,2,num,lb,t,c,"Echo 3 words of what he said BEFORE reading this line.",[
+    o(y,"numbers",1),
+    o(nn,"exit")
+  ]);
+}
+P("pv","02A","PROBE VOICEMAIL","[ECHO HIM FIRST] “Gotcha · so when it hits voicemail ·\ndo they usually leave one · or hang up and call the *next mover*?”","[ECHO] Leave a VM · or call the *next mover*?","Calls slip → Get Numbers","They always leave one");
+P("pn","02D","CHECK THE CLAIM","[ECHO HIM FIRST] “Fair enough · even peak season · carrying a couch down stairs · or after hours?”","[ECHO] Peak season · carrying a couch · or after hours?","Some slip → Get Numbers","Truly covered");
+P("ps","02E","CHECK THE TOOL","[ECHO HIM FIRST] “Oh nice · does it text mobile callers back in *20 seconds* if nobody picks up?”","[ECHO] Texts back in 20 sec if unanswered?","No / not sure → Get Numbers","Yes, already does");
+P("pg","02F","PROBE LEAD SITES","[ECHO HIM FIRST] “Gotcha · if you miss a lead while on a job ·\ndoesn’t the site pass them straight to the *next mover*?”","[ECHO] Miss lead → site passes to next mover?","Yes → Get Numbers","Not a problem");
+
+// STEP 03: PROGRESSIVE NUMBERS + INSTANT THOUSANDS-FIRST REACTION
+A("numbers",3,"03","NUMBERS + THOUSANDS-FIRST REACTION",
+  "[GET BOTH NUMBERS] “Rough guess · how many calls a week go *unanswered* ·\nand what’s an *average move* worth to you?”",
+  "Calls/wk missed? •• Avg move worth ($ CAD)?",
+  "Tap his two numbers below — the green reaction line appears automatically so you read it out loud before pitching!",
+  [
+    o("Read green reaction → Deliver Full Offer","ask",1),
+    o("He threw an objection first","obj")
+  ]
+);
+
+// STEP 04: ONE-BREATH FULL OFFER + 9:00 AM YARD CTA
+A("ask",4,"04","ONE-BREATH OFFER + 9:00 AM YARD CTA",
+  "“Here’s how we catch them cleanly: it *only* texts *mobile callers* back if nobody picks up inside *20 seconds* — your cell, VoIP, and carrier *never change*, with a *1-hour cooldown* so repeat callers never get double-texted, and *custom wording* in your own voice. ••\n*$0 upfront* and a *free trial* — plus I give you a *5-second dialer shutoff code* to turn it off anytime. [Post-trial commercial terms redacted in public version.] Wrong numbers, non-replies, and ‘STOP’ messages never count, and every qualified lead emails you the *full text transcript as proof*. ••\nWorth *10 minutes at your yard {d1}* before your trucks roll out so you can test it live on your own phone?”",
+  "*Mobile* only · *20s* forward · *1-hr* cooldown · *$0* upfront + *free trial* · *5s* shutoff · email transcript proof · *10 min* at yard *{d1}*?",
+  "Deliver in ONE smooth breath without pausing early. Keep strong downward certainty on 'on your own phone?'",
+  [
+    o("Yes — let’s book the 9 AM yard demo!","yes",1),
+    o("Hesitates → Offer Slot B","ask2"),
+    o("Threw an objection / question","obj"),
+    o("Wants info / follow-up later","ask3")
+  ]
+);
+
+A("ask2",4,"04+","TWO-SLOT ALTERNATIVE",
+  "“Totally fair · no pressure at all. ••\nI’m also free *{d2}* · which is easier for ten minutes at your yard — *{d1}* or *{d2}*?”",
+  "No pressure · *{d1}* or *{d2}* at your yard?",
+  "Give two concrete choices, not an open-ended question.",
+  [
+    o("Yes — lock it in!","yes",1),
+    o("Objection / question","obj"),
+    o("Still no → Low-commitment text","ask3")
+  ]
+);
+
+A("ask3",4,"04++","LOW-COMMITMENT TEXT CLOSE",
+  "“No problem at all. ••\nLet me text you a quick 3-line summary from my real cell and check back *{cb}* · is this your direct cell?”",
+  "Text 3-line summary from real cell + check back *{cb}* · best cell?",
+  "Send from your REAL cell right after hanging up.",
+  [o("Get cell & log","finish",1)]
+);
+
+/* ==========================================================================
+   COMPREHENSIVE OBJECTION ROUTER (TOP 4 + 4 FOLDERS = 26 OBJECTIONS)
+   ========================================================================== */
+A("obj",4,"04B","OBJECTION ROUTER (26 OBJECTIONS)",
+  "Tap what *{name}* just said (top 4 instant buttons, or tap a folder below to reveal more):",
+  "Tap objection → 1 crisp rebuttal → back to 9 AM demo.",
+  "Answer in 15 seconds max, then tap the green button to return straight to booking 10 minutes at his yard.",
+  [
+    o("“I call back at 5 PM for free”","cb5pm",1),
+    o("“We have a 24/7 receptionist / SmartMoving”","rec24"),
+    o("“Tried auto-text before & hated it”","burned"),
+    o("“How much does it cost?”","price")
+  ]
+);
+
+// TOP 4 INSTANT OBJECTIONS
+A("cb5pm",4,"OBJ","“I CALL BACK AT 5 PM FOR FREE”",
+  "[VALIDATE + SOCRATIC FLIP] “That’s great that you follow up — tell me honestly: ••\nwhen you call those missed numbers back at 5 PM · do they become your clients · or do they say, *‘No worries, I already booked another mover’*?”",
+  "Great you follow up — at 5 PM, do they book you or say *'Already booked another mover'*?",
+  "PAUSE after asking! Let him admit Google shoppers book whoever replies in 20 seconds.",
+  [
+    o("He admitted they book others → Get Numbers","numbers",1),
+    o("Already have his numbers → Deliver Full Offer","ask",1),
+    o("Another question","obj")
+  ]
+);
+
+A("rec24",4,"OBJ","“WE HAVE A 24/7 RECEPTIONIST / SMARTMOVING”",
+  "“Having a 24/7 receptionist is a strong setup — where crews still lose jobs is when their queue backs up during peak hours or callers hang up on hold during a warm transfer to dispatch. ••\nOur *20-second conditional forward* sits *behind* your receptionist — it only fires if nobody connects inside 20 seconds, so there’s zero routing clash and zero double texts.”",
+  "Queue backups + hold drops during warm transfers · sits *behind* receptionist past *20s* · zero double texts.",
+  "If you don't have his weekly missed-call count yet, ask how many slip through on hold!",
+  [
+    o("Ask how many slip through → Numbers","numbers",1),
+    o("Already have numbers → Back to Offer","ask",1),
+    o("Another question","obj")
+  ]
+);
+
+A("burned",4,"OBJ","“TRIED AUTO-TEXT BEFORE & HATED IT”",
+  "“Totally fair — generic auto-responders fire too fast and spam landlines. ••\nOurs fixes all four: *20-second delay* so your crew answers first, *mobile-only* so it skips landlines and spam, a *1-hour cooldown* so repeat callers never get double-texted, and *custom wording* in your own voice — plus a *5-second dialer shutoff*.”",
+  "*20s* delay · *mobile-only* (no landlines) · *1-hr* cooldown · *custom voice* + *5s* dialer shutoff.",
+  "Solves every single headache from generic auto-responders.",
+  [
+    o("Ask his numbers → Numbers","numbers",1),
+    o("Already have numbers → Back to Offer","ask",1),
+    o("Another question","obj")
+  ]
+);
+
+A("price",4,"$","OFFER & TRIAL GUARDRAILS (COMMERCIAL TERMS REDACTED)",
+  "“Your 10-minute yard test and *free trial* are completely *$0 upfront*. ••\n[Post-trial commercial terms are redacted in this public portfolio copy.] ••\nWrong numbers, non-replies, landlines, and *STOP* messages never count, and every qualified lead emails you the *full text transcript as proof*.”",
+  "*$0* upfront + *free trial* · [post-trial terms redacted] · STOP/junk excluded · email transcript proof.",
+  "Commercial pricing beyond $0 upfront + free trial is intentionally omitted in the public copy.",
+  BK
+);
+
+// FOLDER 1: FIRST CUSTOMER, "LAB RAT" & CALLER ID OBJECTIONS (ALL 8 INCLUDED)
+A("cid",4,"1ST","“WRONG CALLER ID NAME / TEXTNOW #?”",
+  "“Haha, good catch — that’s a recycled outreach number so the caller ID still shows whoever had it before me. I keep cold calls off my main cell so active clients can always reach me. ••\nYour setup never touches a third-party number — it runs straight off your existing business number and carrier, so your caller ID stays *100% yours*. Happy to text you from my real local cell right now.”",
+  "Recycled outreach # · your setup uses your exact line & carrier (100% yours) · text from real cell now.",
+  "Laugh it off casually, own it in one breath, and send your confirmation SMS from your real cell.",
+  BK
+);
+
+A("labrat",4,"1ST","“I DON’T WANT TO BE YOUR LAB RAT / GUINEA PIG”",
+  "“Fair enough — nobody wants to be a lab rat. A lab rat takes the risk; here, *I* take 100% of the risk. ••\nIt’s *$0 upfront* with a *free trial*, we test every exact word on your own phone at your yard for 10 minutes before a single customer ever sees it, and you hold a *5-second dialer shutoff code* the whole time. ••\nIf it doesn’t bring you real move quotes, you dial that code and turn it off with zero obligation.”",
+  "Lab rat takes the risk — *I* take 100% of risk · *$0* upfront + *free trial* · test live at yard first · *5-sec* shutoff code.",
+  "Agree with the feeling first, then show why he carries zero financial or reputation risk.",
+  BK
+);
+
+A("whoelse",4,"1ST","“WHO ELSE IN VICTORIA IS USING THIS? / OTHER MOVERS?”",
+  "“You’d be my *first* Victoria moving partner — and that’s the exact reason you get a free 10-minute yard test, a *$0 upfront free trial*, and my direct cell so I personally watch your setup and fine-tune every reply to your crew.”",
+  "You'd be my *first* Victoria partner = free 10-min test + *$0 upfront free trial* + personal tuning.",
+  "Own being Crew #1 proudly—turn first-mover status into VIP hands-on attention.",
+  BK
+);
+
+A("bugs",4,"1ST","“WHAT IF IT BUGS OUT OR SENDS WEIRD TEXTS?”",
+  "“Two safeguards prevent that: first, it’s not free-roaming AI — we pre-program your exact wording and test it live on your own phone at your yard first; ••\nsecond, it enforces a *1-hour cooldown* per caller and you hold a *5-second shutoff code* to stop it instantly.”",
+  "Not free-roaming AI · pre-programmed wording tested live on your phone first + *1-hr cooldown* + *5-sec* shutoff.",
+  "Removes fear of embarrassing texts going out to a high-value move customer.",
+  BK
+);
+
+A("disappear",4,"1ST","“WHAT IF THIS IS A SIDE PROJECT & YOU DISAPPEAR?”",
+  "“Your phone number and carrier never leave your control — it’s just standard conditional forwarding on your existing line. ••\nEven if my laptop fell in the ocean tomorrow, your phone still rings normally and one dialer code turns forwarding off in *5 seconds*.”",
+  "Number & carrier stay 100% yours · even if laptop fell in ocean, phone rings normally + *5-sec* dialer code turns it off.",
+  "Zero vendor lock-in: his phone never depends on your server to ring.",
+  BK
+);
+
+A("touchline",4,"1ST","“WHY LET A NEW VENDOR TOUCH MY BUSINESS LINE?”",
+  "“I never touch your carrier account, SIM card, or VoIP login — you dial the conditional-forward code on your own phone right in front of me, ••\nand it only triggers when a mobile call goes unanswered for *20 seconds*.”",
+  "Never touch carrier/SIM/VoIP login · you dial forward code yourself + only fires after *20s* unanswered.",
+  "Keep him in the driver's seat—he dials the code on his own phone.",
+  BK
+);
+
+A("wait5",4,"1ST","“COME BACK ONCE YOU HAVE 5–10 OTHER MOVERS”",
+  "“Totally fair — once more local crews are running, I won’t be doing personal hands-on yard setups with a *$0 upfront free trial* anymore. ••\nComing on early gets you hands-on tuning and a free trial with zero obligation if you shut it off.”",
+  "Early crew gets hands-on setup + *$0 upfront free trial* with zero obligation.",
+  "Early-adopter hands-on setup value (commercial terms redacted in public copy).",
+  BK
+);
+
+A("competitors",4,"1ST","“ARE YOU PASSING MY CALLERS TO COMPETITORS?”",
+  "“Never — I’m only onboarding *one* pilot crew right now so I can focus 100% on your line, ••\nyour customer numbers stay completely private to your business, and every text transcript gets emailed straight to you as proof.”",
+  "Onboarding *only ONE* pilot crew right now · 100% private to you · every transcript emailed as proof.",
+  "Your single-pilot focus directly proves exclusivity and data privacy.",
+  BK
+);
+
+// FOLDER 2: TIMING & BRUSH-OFFS
+A("info",4,"OBJ","“JUST EMAIL ME A BROCHURE”",
+  "“An email brochure won’t show you what your customer actually feels. ••\nIn *10 minutes* at your yard *{d1}*, I’ll send a live test straight to your own cell so you can chat with the flow yourself and see how natural it sounds. Fair enough?”",
+  "PDF won't show customer feel · *10 min* live test on your own phone *{d1}*.",
+  "If he still refuses a visit, drop down to sending the 3-line SMS from your real cell + callback.",
+  [o("Agrees to 10-min live test!","yes",1),o("Still wants SMS only","ask3")]
+);
+
+A("busy",4,"OBJ","“BUSY / CALL ME LATER”",
+  "“Totally fair · move days are chaotic. ••\nLet me text you a quick 3-line summary from my real cell and check back *{cb}* · is this your direct cell?”",
+  "Text 3-line summary + check back *{cb}* · best cell?",
+  "Lock a concrete callback day & send SMS from your REAL cell.",
+  [o("Get cell & log","finish",1),o("Actually has 10 min → Book 9 AM","yes")]
+);
+
+A("partner",4,"OBJ","“TALK TO MY PARTNER / WIFE FIRST”",
+  "“Makes total sense — that’s actually why the 10-minute test and *free trial* are *$0 upfront* with a *5-second shutoff code*. ••\nYou don’t need budget approval to test it live — or if your partner’s at the yard *{d1}*, I’ll show you both in 10 minutes.”",
+  "*$0* upfront + *free trial* + *5-sec* shutoff = zero budget needed · or show both at yard *{d1}*.",
+  "Remove approval friction: $0 upfront + free trial means no upfront budget sign-off is required.",
+  BK
+);
+
+A("booked",4,"OBJ","“WE’RE ALREADY BOOKED SOLID”",
+  "“That’s awesome — and the people calling today are booking *3 to 6 weeks out* ·•\nso catching those fills *next month’s* calendar with higher-margin moves — starting with a *$0 upfront free trial*.”",
+  "Today's callers are booking *3–6 weeks out* · fills *next month's* calendar · *$0 upfront free trial*.",
+  "Shift his focus from this week's full trucks to next month's empty calendar.",
+  BK
+);
+
+A("notint",4,"OBJ","“NOT INTERESTED”",
+  "“Fair enough — quick honesty check before I let you go: ••\nis it because you rarely miss calls on jobs · or because you already have instant text-back running?”",
+  "Quick check: rarely miss calls · or already have instant text-back?",
+  "Softens automatic 'not interested' reflex into a real answer.",
+  [o("Actually misses calls → Numbers","numbers",1),o("Clean exit","exit")]
+);
+
+// FOLDER 3: TECH, SPAM & OPERATIONS
+A("tech",4,"OBJ","“VOIP / OPENPHONE / RINGCENTRAL?”",
+  "“Works cleanly there too · your exact cell, OpenPhone, RingCentral, or carrier stays 100% untouched. ••\nIt’s just standard *20-second conditional forwarding* when unanswered — and one dialer code or toggle turns it off in *5 seconds*.”",
+  "Cell/OpenPhone/RingCentral/carrier 100% untouched · *20s* conditional forward · *5-sec* shutoff.",
+  "Zero risk to his existing VoIP or mobile phone setup.",
+  BK
+);
+
+A("noquote",4,"OBJ","“DOES IT QUOTE PRICES / TEXT WHILE DRIVING?”",
+  "“It *never* guesses or quotes prices — it collects their *move date, size, and addresses* in your own wording and pings your cell and email right away ·•\nso you or dispatch send the real quote when you’re parked.”",
+  "Never quotes prices · collects *date, size, addresses* · pings you to quote when parked.",
+  "Reassure him he keeps 100% control over pricing and never texts while driving.",
+  BK
+);
+
+A("spam",4,"OBJ","“SPAM / LANDLINES / REPEAT CALLERS?”",
+  "“Never. •• It only texts *mobile numbers* back — landlines and spam are skipped completely — and it enforces a strict *1-hour cooldown* per caller so repeat callers never get duplicate texts.”",
+  "*Mobile-only* (skips landlines/spam) · strict *1-hr cooldown* · zero duplicate texts.",
+  "Directly eliminates double-text and landline fears.",
+  BK
+);
+
+A("noapp",4,"OBJ","“DO I NEED TO INSTALL AN APP?”",
+  "“Zero new apps or logins. •• Qualified leads land straight in your regular text messages and email inbox with the full conversation transcript.”",
+  "Zero apps or logins · leads go straight to SMS + email.",
+  "Busy movers hate extra software logins.",
+  BK
+);
+
+A("web",4,"OBJ","“WE HAVE A WEBSITE CONTACT FORM”",
+  "“Web forms sit in an inbox ·• callers dial because they want an answer *right now*. ••\nAn instant *20-second* text keeps them from calling the next mover on Google.”",
+  "Forms sit in inbox · callers want instant reply in *20s* before next mover.",
+  "Speed-to-lead contrast.",
+  BK
+);
+
+// FOLDER 4: LEAD RULES, PRIVACY & TRUST
+A("casl",4,"OBJ","“CUSTOMER PRIVACY & LEGAL IN CANADA (CASL)?”",
+  "“*100% private* to your crew — your customer numbers are never shared or resold — and it’s completely *CASL-compliant* because it only replies once to someone who just dialed your number ·•\nwith automatic *Reply STOP* built in.”",
+  "*100% private* · never shared · *CASL-compliant* (1 reply to inbound caller + *Reply STOP* built in).",
+  "Clear Canadian anti-spam + customer privacy reassurance.",
+  BK
+);
+
+A("junk",4,"OBJ","“WHAT COUNTS AS A QUALIFIED LEAD VS JUNK?”",
+  "“Strict rule: only mobile callers who reply within *24 hours* asking for a *move quote or dropping their address* count as qualified leads — and every lead emails you the *full text transcript as proof*. ••\n*STOP*, wrong numbers, landlines, hang-ups, and non-replies never count.”",
+  "Only mobile quote/address replies within 24h count · full email transcript proof · *STOP*/junk excluded.",
+  "Clear lead-qualification rule.",
+  BK
+);
+
+A("real",4,"OBJ","“WHY ARE YOU CALLING FROM A WEIRD NUMBER?”",
+  "“Good catch · I dial from a separate outreach line so my main cell doesn’t get flagged as spam. ••\nYour setup runs straight off your own line and carrier — happy to text you from my real local cell right now.”",
+  "Separate outreach line · your line & carrier stay 100% yours · text from real cell right now.",
+  "Short, transparent, matter-of-fact.",
+  BK
+);
+
+A("own",4,"OBJ","“DO I HAVE TO GET A NEW PHONE NUMBER?”",
+  "“You don’t need a new number at all. ••\nPeople call your normal number · and when you miss it for 20 seconds · it texts them right back.”",
+  "Keep your exact number · missed calls text back after 20s.",
+  "Zero new-number friction.",
+  BK
+);
+
+/* ==========================================================================
+   CLOSE & 4-PART APPOINTMENT LOCK
+   ========================================================================== */
+A("yes",4,"✓","LOCK 4-PART DEMO + REAL-CELL SMS",
+  "“Awesome · let’s lock it in: *{d1}* at your yard. ••\nWhat’s the *street address* at your yard · and is this your *direct cell* so I can shoot you a quick confirmation text from my real cell right now? ••\n[ONCE CONFIRMED] Confirmation text is sent, *{name}* — see you *{d1}* at *{addr}* before your trucks roll out. Have a great day!”",
+  "Confirm *{d1}* · get *street address* + *direct cell* · send SMS from REAL CELL · echo address on goodbye!",
+  "Check off all 4 lock boxes below and send the confirmation text from your REAL cell (not TextNow) before hanging up!",
+  [o("Finish & log booked demo","finish",1)]
+);
+
+A("exit",4,"OUT","CLEAN EXIT",
+  "“Sounds like you’ve got it handled. ••\nAppreciate your time, *{name}* · if calls ever start slipping, you’ve got my number.”",
+  "Got it handled · appreciate your time · you’ve got my #.",
+  "Clean, respectful exit.",
+  [o("Finish & log","finish",1)]
+);
+
+A("finish",4,"LOG","CALL COMPLETE",
+  "Log the call outcome in the Side Panel, then tap Start Next Call to reset cleanly.",
+  "Log outcome + slot + leak → Next Call.",
+  "If you booked your first pilot demo, pause cold calling and prep for Tuesday/Friday!",
+  [o("Start next call","start",1)]
+);
+
+A("fb",4,"?","OFF-SCRIPT QUESTION",
+  "“Good question · I’d rather give you the exact right answer than guess. ••\nLet me check and text you right back from my real cell *{cb}*.”",
+  "Good Q · check & follow up from real cell *{cb}*.",
+  "Jot the question in notes.",
+  [o("Back to where I was","__b",1)]
+);
+
+A("hang",1,"!","SAVE IT IN 10 SECONDS",
+  "“Totally fair · one quick question and I’ll let you run: ••\nwhen you’re on a job and a customer calls · what happens to that call?”",
+  "1 quick Q: on a job, customer calls · what happens?",
+  "Keep tone light and relaxed.",
+  [o("He answered → Discovery","disc",1),o("Hung up → Log","finish")]
+);
+
+A("sil",4,"…","SILENCE BREAKER",
+  "[COUNT 3 SECONDS SLOWLY] “Hey *{name}* · what are you thinking on your end?”",
+  "Count 3… ‘What are you thinking on your end?’",
+  "Never panic in silence.",
+  [o("Back","__b",1)]
+);
+
+cur=N[S.node]?S.node:"start";
+
+var SMS_TPL={
+  ai_screen:"Hey {name}, Kaustubh in Victoria — just tried reaching you about catching missed mobile calls for {co} so quote callers don't book the next mover. Same # & carrier, $0 upfront + free trial. Open to a 10-min look {cb}?",
+  vm:"Hey {name}, Kaustubh in Victoria — just left a quick VM about catching missed mobile calls for {co} so callers don't book the next mover. Same # & carrier, $0 upfront + free trial. Open to a 10-min look {cb}?",
+  ask3:"Hey {name}, Kaustubh in Victoria — appreciate you picking up. Quick recap: 20s mobile text-back, same # & carrier, 1-hr cooldown, 5s shutoff code, $0 upfront + free trial. OK if I check back {cb}?",
+  busy:"Hey {name}, Kaustubh in Victoria — thanks for picking up mid-move. Quick 3-line summary: 1) Keep your exact # & carrier (20s conditional forward, 1-hr cooldown). 2) $0 upfront + free trial + 5s shutoff code. 3) Full SMS + email transcript on every quote reply. Good to check back {cb}?",
+  info:"Hey {name} — Kaustubh in Victoria here. Quick 3-line summary: 1) Keep your exact number & carrier (20s conditional forward, 1-hr cooldown, mobile-only). 2) $0 upfront + 10-min live yard test + free trial. 3) Instant SMS + email transcript on every quote reply; STOP/wrong numbers excluded. Worth 10 min {d1}?",
+  yes:"Hey {name}, it's Kaustubh — confirming our 10-min live Text-Back demo {d1} at {addr}. Same # & carrier, $0 upfront + free trial. See you before your crews roll out!"
+};
+
+function fillPlain(s){
+  var fb={name:"there",co:"your crew",d1:"Tuesday, Dec 8 at 9:00 a.m.",cb:"Thursday afternoon",addr:"your yard"};
+  return String(s).replace(/\{(\w+)\}/g,function(_,k){return val(k)||fb[k]||""});
+}
+
+function applyTheme(){
+  var root=document.documentElement;
+  if(S.theme==="auto")root.removeAttribute("data-theme");
+  else root.setAttribute("data-theme",S.theme);
+  $("th").textContent="Theme: "+S.theme.charAt(0).toUpperCase()+S.theme.slice(1);
+}
+function fmtTimer(sec){var p=function(n){return n<10?"0"+n:""+n};return p(Math.floor(sec/60))+":"+p(sec%60)}
+function updateTimerUI(){
+  var el=$("tmr");
+  el.textContent=fmtTimer(tSec);
+  var cls="pill";
+  if(tOn)cls+=" live";
+  if(cur==="opener"&&tSec>10)cls+=" warn";
+  el.className=cls;
+}
+function startTimer(){if(tInt)return;tOn=true;tInt=setInterval(function(){tSec++;updateTimerUI()},1000);updateTimerUI()}
+function stopTimer(resetSec){if(tInt){clearInterval(tInt);tInt=null}tOn=false;if(resetSec)tSec=0;updateTimerUI()}
+
+function updateSideVisibility(){
+  $("wrap").classList.toggle("with-side",sideOpen);
+  $("sideBtn").textContent=sideOpen?"Panel: Open":"Panel: Hidden";
+  $("sideBtn").className="tb"+(sideOpen?" ac":"");
+}
+
+function qaList(){
+  return DEFAULT_QA.map(function(row,i){
+    var custom=S.qa&&Array.isArray(S.qa[i])?S.qa[i]:null;
+    return [custom?custom[0]:row[0],custom?custom[1]:row[1],Boolean(custom)];
+  });
+}
+
+function evalCalcExpr(str){
+  var clean=String(str).replace(/×/g,"*").replace(/÷/g,"/").replace(/[^0-9.+\-*/]/g,"").replace(/^[+*/]+/,"").replace(/[+\-*/.]+$/,"");
+  if(!clean)return 0;
+  var tokens=clean.match(/(\d+(?:\.\d+)?|[+\-*/])/g);
+  if(!tokens||!tokens.length)return 0;
+  var vals=[],ops=[];
+  var prec=function(op){return(op==="*"||op==="/")?2:1};
+  var applyOp=function(){
+    if(vals.length<2||!ops.length)return;
+    var op=ops.pop(),b=vals.pop(),a=vals.pop();
+    if(op==="+")vals.push(a+b);
+    else if(op==="-")vals.push(a-b);
+    else if(op==="*")vals.push(a*b);
+    else if(op==="/")vals.push(b===0?0:a/b);
+  };
+  for(var i=0;i<tokens.length;i++){
+    var tk=tokens[i];
+    if(/^[+\-*/]$/.test(tk)){
+      while(ops.length&&prec(ops[ops.length-1])>=prec(tk))applyOp();
+      ops.push(tk);
+    }else{
+      vals.push(parseFloat(tk));
+    }
+  }
+  while(ops.length&&vals.length>=2)applyOp();
+  return vals.length&&isFinite(vals[0])?vals[0]:0;
+}
+
+function renderQuickEdit(){
+  var box=$("qedit");
+  box.classList.toggle("open",qeOpen);
+  $("qeBtn").className="tb"+(qeOpen?" on":" ac");
+  if(!qeOpen)return;
+  var m=mv();
+  box.querySelectorAll("[data-qf]").forEach(function(inp){
+    if(document.activeElement===inp)return;
+    var f=inp.getAttribute("data-qf"),s=inp.getAttribute("data-qs");
+    inp.value=s==="s"?(S.s[f]||""):(m&&m[f]||"");
+  });
+  box.querySelectorAll("[data-slot]").forEach(function(b){
+    var sv=b.getAttribute("data-slot");
+    b.classList.toggle("on",sv===S.s.d1||sv===S.s.d2);
+  });
+  box.querySelectorAll("[data-obs]").forEach(function(b){
+    b.classList.toggle("on",Boolean(m&&m.obs===b.getAttribute("data-obs")));
+  });
+}
+
+function bindQuickEdit(){
+  var box=$("qedit");
+  box.querySelectorAll("[data-qf]").forEach(function(inp){
+    inp.oninput=function(){
+      var f=inp.getAttribute("data-qf"),s=inp.getAttribute("data-qs");
+      if(s==="s")S.s[f]=inp.value;
+      else{var m=ensureMover();m[f]=inp.value}
+      save();skip=true;render();skip=false;
+    };
+  });
+  var applyQuickLine=function(){
+    var raw=$("qeQuickLine").value.trim();if(!raw)return;
+    var parts=raw.split(/\t|,/);
+    var m=ensureMover();
+    m.name=(parts[0]||"").trim();
+    m.co=(parts[1]||"").trim();
+    if(parts[2])m.addr=parts[2].trim();
+    if(parts[3])m.cell=parts[3].trim();
+    if(parts[4])m.obs=parts.slice(4).join(", ").trim();
+    $("qeQuickLine").value="";
+    save();renderQuickEdit();render();
+  };
+  $("qeApplyLine").onclick=applyQuickLine;
+  $("qeQuickLine").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();applyQuickLine()}};
+  $("qeNew").onclick=function(){
+    var id="m"+Date.now();
+    S.m[id]={name:"",co:"",obs:"",addr:"",cell:"",notes:"",lock:{},ov4:{}};
+    S.cur=id;save();renderQuickEdit();render();
+    var first=box.querySelector('[data-qf="name"]');if(first)first.focus();
+  };
+  $("qeGo").onclick=function(){qeOpen=false;hist=[];stopTimer(true);go("start",true);renderQuickEdit()};
+  $("qeClose").onclick=function(){qeOpen=false;renderQuickEdit()};
+  var toggleSlot=false;
+  box.querySelectorAll("[data-slot]").forEach(function(b){
+    b.onclick=function(){
+      var valSlot=b.getAttribute("data-slot");
+      if(!toggleSlot)S.s.d1=valSlot; else S.s.d2=valSlot;
+      toggleSlot=!toggleSlot;
+      save();renderQuickEdit();render();
+    };
+  });
+  box.querySelectorAll("[data-obs]").forEach(function(b){
+    b.onclick=function(){
+      var m=ensureMover();
+      m.obs=b.getAttribute("data-obs");
+      save();renderQuickEdit();render();
+    };
+  });
+}
+
+function ctxBanner(){
+  var m=mv();if(!m)return "";
+  if(cur!=="opener"&&cur!=="disc"&&cur!=="ask"&&cur!=="yes")return "";
+  var parts=[];
+  if(m.co)parts.push("Company: <b>"+esc(m.co)+"</b>");
+  if(m.obs)parts.push("Hook: <b>"+esc(m.obs)+"</b>");
+  if(m.addr&&cur==="yes")parts.push("Yard: <b>"+esc(m.addr)+"</b>");
+  return parts.length?'<div class="ctx">'+parts.join(" &middot; ")+"</div>":"";
+}
+
+function readinessChips(){
+  if(cur!=="start")return "";
+  var m=mv();
+  var checks=[
+    ["Mover: "+(m?(m.name||m.co||"Unnamed"):"tap to add"),Boolean(m&&m.name)],
+    ["Slot A: "+(S.s.d1||"missing"),Boolean(S.s.d1)],
+    ["Slot B: "+(S.s.d2||"missing"),Boolean(S.s.d2)],
+    ["Real Cell: "+(S.s.my||"missing"),Boolean(S.s.my)]
+  ];
+  return '<div class="ready" aria-label="Pre-call readiness">'+checks.map(function(c){
+    return '<button type="button" class="rc '+(c[1]?"ok":"miss")+'" data-openqe="1">'+(c[1]?"&#10003; ":"! ")+esc(c[0])+"</button>";
+  }).join("")+"</div>";
+}
+
+/* Progressive Number Selector + Thousands-First Spoken Reaction */
+function buildMathInnerHtml(){
+  var selLow=+S.s.missLow||0,selHigh=+S.s.missHigh||0,selLbl=S.s.missLabel||"";
+  var customC=+S.s.miss||0,j=+S.s.job||0;
+  var cLow=selLow||customC,cHigh=selHigh||customC;
+  if(cLow>0&&j>0){
+    var gLow=cLow*j,gHigh=cHigh*j;
+    var hLow=Math.round(gLow/2),hHigh=Math.round(gHigh/2);
+    var callsTxt=selLbl||(cLow===cHigh?String(cLow):(cLow+" to "+cHigh));
+    var grossTxt=gLow===gHigh?("$"+gLow.toLocaleString("en-CA")+" CAD"):("$"+gLow.toLocaleString("en-CA")+" to $"+gHigh.toLocaleString("en-CA")+" CAD");
+    var halfTxt=hLow===hHigh?("$"+hLow.toLocaleString("en-CA")+" CAD"):("$"+hLow.toLocaleString("en-CA")+" to $"+hHigh.toLocaleString("en-CA")+" CAD");
+    return '<b class="lbl">SAY THIS OUT LOUD BEFORE TAPPING OFFER:</b>'+
+      '<div class="line">“Whoa &middot; '+esc(callsTxt)+' calls at $'+j.toLocaleString("en-CA")+'? That’s <b class="punch">'+esc(grossTxt)+' a week</b> on the table. <span class="pause2">&bull;&bull;</span> Even if just <b class="punch">half</b> turn into booked moves &middot; that’s <b class="punch">'+esc(halfTxt)+'</b> walking out to another mover every single week.”</div>'+
+      '<div class="mini" style="margin-top:5px">Estimated monthly missed-call volume at 50% booking rate: ~$'+Math.round(hLow*4).toLocaleString("en-CA")+' CAD/mo</div>';
+  }
+  return '<b class="lbl">TAP HIS TWO NUMBERS ABOVE:</b><div class="line" style="font-size:.94rem;color:var(--mu)">2 taps = instant thousands-first reaction sentence.</div>';
+}
+
+function buildNumbersWidget(){
+  var callOpts=[
+    {l:"2",low:2,high:2},
+    {l:"4–5",low:4,high:5},
+    {l:"7",low:7,high:7},
+    {l:"9",low:9,high:9},
+    {l:"12",low:12,high:12}
+  ];
+  var jobOpts=[900,1200,1500,1750,2150];
+  var selLbl=S.s.missLabel||"";
+  var hasCalls=(+S.s.missLow||+S.s.miss)>0;
+  var j=+S.s.job||0;
+
+  var calcHtml=calcOpen?(
+    '<div class="calcbox">'+
+      '<div class="calcdisp"><div class="expr" id="cexp">'+esc(calcExpr||"0")+'</div><div class="val" id="cval">'+esc(calcAns)+'</div><div class="half" id="chalf">Half (50%) = $0</div></div>'+
+      '<div class="kpad">'+
+        '<button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" class="op" data-k="&divide;">&divide;</button>'+
+        '<button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" class="op" data-k="&times;">&times;</button>'+
+        '<button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" class="op" data-k="-">-</button>'+
+        '<button type="button" data-k="C">C</button><button type="button" data-k="0">0</button><button type="button" class="eq" data-k="=">=</button><button type="button" class="op" data-k="+">+</button>'+
+      '</div>'+
+      '<div class="row" style="margin-top:6px"><button type="button" class="tb" id="cSetCalls">Set Calls</button><button type="button" class="tb ac" id="cSetJob">Set Job $</button></div>'+
+    '</div>'
+  ):"";
+
+  return '<div class="numwrap">'+
+    '<label>1. TAP MISSED CALLS / WEEK</label>'+
+    '<div class="tchips">'+callOpts.map(function(c,i){
+      var on=selLbl===c.l;
+      return '<button type="button" class="tc'+(on?" on":"")+'" data-copt="'+i+'">'+c.l+'</button>';
+    }).join("")+'<input id="cm" type="number" placeholder="Other" value="'+esc(S.s.miss||"")+'" style="width:82px;min-height:42px;text-align:center;font-weight:800"></div>'+
+
+    '<div class="step2reveal" style="'+(hasCalls?"":"opacity:.72")+'">'+
+      '<label>2. TAP AVERAGE MOVE VALUE ($ CAD)</label>'+
+      '<div class="tchips">'+jobOpts.map(function(v){
+        var on=j===v;
+        return '<button type="button" class="tc'+(on?" on":"")+'" data-jopt="'+v+'">$'+v.toLocaleString("en-CA")+'</button>';
+      }).join("")+'<input id="cj" type="number" placeholder="$ Other" value="'+esc(S.s.job||"")+'" style="width:96px;min-height:42px;text-align:center;font-weight:800"></div>'+
+    '</div>'+
+
+    '<div class="saymath" id="saymathBox">'+buildMathInnerHtml()+'</div>'+
+
+    '<button type="button" class="revbtn" id="togCalcBtn"><span>'+(calcOpen?"&#9662; Hide Mini Touch Calculator":"&#9656; Need custom math? Open Mini Calculator")+'</span></button>'+
+    calcHtml+
+  '</div>';
+}
+
+/* Progressive Objection Categories inside Objection Router (Top 4 + 4 Folders = 26 Total Objections) */
+function buildObjCategories(){
+  if(cur!=="obj")return "";
+  var cats=[
+    {
+      id:"first",
+      highlight:true,
+      title:"Folder 1: First Customer, “Lab Rat” & TextNow Caller ID (8 Rebuttals)",
+      items:[
+        o("“Wrong Caller ID name / TextNow #?”","cid"),
+        o("“I don’t want to be your lab rat / guinea pig”","labrat"),
+        o("“Who else in Victoria is using this? / Other movers?”","whoelse"),
+        o("“What if it bugs out or sends weird texts?”","bugs"),
+        o("“What if this is a side project & you disappear?”","disappear"),
+        o("“Why let a new vendor touch my business line?”","touchline"),
+        o("“Come back once you have 5–10 other movers”","wait5"),
+        o("“Are you passing my callers to competitors?”","competitors")
+      ]
+    },
+    {
+      id:"time",
+      highlight:false,
+      title:"Folder 2: Timing & Brush-Offs (Brochure, Busy, Partner, Booked Solid, Not Interested)",
+      items:[
+        o("“Just email me a brochure”","info"),
+        o("“Busy / call me later”","busy"),
+        o("“Talk to my partner / wife first”","partner"),
+        o("“We’re already booked solid”","booked"),
+        o("“Not interested”","notint")
+      ]
+    },
+    {
+      id:"tech",
+      highlight:false,
+      title:"Folder 3: Tech, Spam & Operations (VoIP, Quotes/Driving, Spam/Landlines, App, Form)",
+      items:[
+        o("“VoIP / OpenPhone / RingCentral?”","tech"),
+        o("“Does it quote prices / text while driving?”","noquote"),
+        o("“Spam / landlines / repeat callers?”","spam"),
+        o("“Do I need to install an app?”","noapp"),
+        o("“We have a website contact form”","web")
+      ]
+    },
+    {
+      id:"trust",
+      highlight:false,
+      title:"Folder 4: Lead Rules, Privacy & Trust (CASL, Qualified Lead vs Junk, Weird #, New #)",
+      items:[
+        o("“Customer privacy & legal in Canada (CASL)?”","casl"),
+        o("“What counts as a qualified lead vs junk?”","junk"),
+        o("“Why are you calling from a weird number?”","real"),
+        o("“Do I have to get a new phone number?”","own")
+      ]
+    }
+  ];
+
+  return '<div class="catgroup">'+cats.map(function(cat){
+    var isOpen=openCat===cat.id;
+    return '<div>'+
+      '<button type="button" class="catbtn'+(cat.highlight?" highlight":"")+(isOpen?" open":"")+'" data-cat="'+cat.id+'">'+
+        '<span>'+esc(cat.title)+'</span><span>'+(isOpen?"&#9662;":"&#9656;")+'</span>'+
+      '</button>'+
+      '<div class="catlist'+(isOpen?" open":"")+'">'+
+        cat.items.map(function(item){
+          return '<button type="button" class="opt" data-jump="'+item.n+'">'+esc(item.l)+'<span>&rarr;</span></button>';
+        }).join("")+
+      '</div>'+
+    '</div>';
+  }).join("")+'</div>';
+}
+
+/* 4-Part Lock Inline Widget on 'yes' node */
+function buildYesLockWidget(){
+  if(cur!=="yes")return "";
+  var m=ensureMover();
+  m.lock=m.lock||{};
+  var checks=[
+    "1. Day Confirmed",
+    "2. Exact Hour (9:00 AM)",
+    "3. Yard Street Address",
+    "4. Direct Cell # Confirmed"
+  ];
+  return '<div class="numwrap" style="margin-top:12px">'+
+    '<div class="row" style="gap:8px;margin-bottom:6px">'+
+      '<div><label>YARD STREET ADDRESS ({addr})</label><input id="yesAddr" placeholder="e.g. 123 Main St" value="'+esc(m.addr||"")+'"></div>'+
+      '<div><label>OWNER DIRECT CELL ({cell})</label><input id="yesCell" type="tel" placeholder="250-555-0183" value="'+esc(m.cell||"")+'"></div>'+
+    '</div>'+
+    '<div class="lockgrid">'+checks.map(function(lbl,idx){
+      var on=Boolean(m.lock[idx]);
+      return '<label class="chkitem'+(on?" done":"")+'"><input type="checkbox" data-lk="'+idx+'"'+(on?" checked":"")+'><span>'+esc(lbl)+'</span></label>';
+    }).join("")+'</div>'+
+  '</div>';
+}
+
+function updateCalcDisp(){
+  var valNum=evalCalcExpr(calcExpr||calcAns);
+  if($("cexp"))$("cexp").textContent=calcExpr||"Tap numbers";
+  if($("cval"))$("cval").textContent=calcAns;
+  if($("chalf"))$("chalf").textContent="Half (50%) = $"+Math.round(valNum/2).toLocaleString("en-CA");
+}
+
+function render(){
+  var n=N[cur]||N.start;if(n!==N[cur])cur="start";
+  var k=S.cue&&n.c?"c":"t",key=cur+k,canon=n[k],ovState=getOv(key,canon),txt=ovState.text!=null?ovState.text:canon;
+  var m=mv();
+  $("mpill").textContent=(m?(m.name||m.co||"Unnamed"):"No mover")+" ✎";
+  $("mpill").className="pill"+(m?" live":"");
+
+  var numWidget=cur==="numbers"?buildNumbersWidget():"";
+  var objCats=cur==="obj"?buildObjCategories():"";
+  var yesLock=cur==="yes"?buildYesLockWidget():"";
+  var revWidget=n.rev?(
+    '<button type="button" class="revbtn warn-rev" id="revBtn"><span>'+esc(n.rev.btn)+'</span><span>+</span></button>'+
+    '<div class="revbox" id="revBox">'+n.rev.html+'</div>'
+  ):"";
+
+  var smsTxt=SMS_TPL[cur]?fillPlain(SMS_TPL[cur]):"";
+  var cleanCell=(m&&m.cell?m.cell:"").replace(/[^+\d]/g,"");
+  var smsHref=smsTxt?(cleanCell?"sms:"+cleanCell+"?body="+encodeURIComponent(smsTxt):"sms:?body="+encodeURIComponent(smsTxt)):"";
+  var smsLabel=cur==="yes"?"Copy Confirmation SMS":"Copy SMS";
+  var smsWidget=smsTxt?(
+    '<div class="smswrap">'+
+      '<span class="warntag">SEND FROM YOUR REAL CELL (NOT TEXTNOW)</span>'+
+      '<span class="mini">READY-TO-SEND CONFIRMATION / FOLLOW-UP SMS</span>'+
+      '<textarea id="smsTa" rows="2" style="font-size:.83rem">'+esc(smsTxt)+'</textarea>'+
+      '<div class="row" style="margin-top:6px">'+
+        '<button class="tb ac" id="smsCp" type="button">'+esc(smsLabel)+'</button>'+
+        '<a class="tb" href="'+esc(smsHref)+'" style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center">Open Messages &#8599;</a>'+
+      '</div>'+
+    '</div>'
+  ):"";
+
+  var editTools=edit?('<div class="row" style="margin-top:8px"><button class="tb" id="rl" type="button">Reset this line</button>'+(ovState.stale?'<span class="mini">Updated in V4 — reset for latest copy.</span>':"")+"</div>"):"";
+  var cueLeg='<div class="cueleg"><span><b>&middot;</b> = breath (0.3s)</span><span><b class="pause2">&bull;&bull;</b> = pause (0.7s)</span><span><b class="punch">underlined</b> = punch word</span></div>';
+
+  $("main").innerHTML=
+    '<section class="card">'+
+      '<div class="hd"><span class="num">'+esc(n.num)+'</span><span class="eb">'+esc(n.lb)+'</span></div>'+
+      '<div class="bd">'+
+        ctxBanner()+
+        cueLeg+
+        '<p class="say'+(txt.length>200?" sm":"")+'" id="say"'+(edit?' contenteditable="true"':"")+'>'+(edit?esc(txt):sub(txt))+'</p>'+
+        editTools+
+        (n.n?'<div class="aside">'+esc(n.n)+'</div>':"")+
+        revWidget+
+        readinessChips()+
+        numWidget+
+        yesLock+
+        '<div class="opts">'+n.op.map(function(x,i){
+          return '<button class="opt'+(x.p?" pri":"")+'" data-i="'+i+'" type="button"><i>'+(i+1)+'</i>'+esc(x.l)+'<span>&rarr;</span></button>';
+        }).join("")+'</div>'+
+        objCats+
+        smsWidget+
+      '</div>'+
+    '</section>';
+
+  if($("revBtn"))$("revBtn").onclick=function(){$("revBox").classList.toggle("open")};
+
+  if($("smsCp"))$("smsCp").onclick=function(){
+    var ta=$("smsTa");ta.select();
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).catch(function(){try{document.execCommand("copy")}catch(e){}});
+    }else{try{document.execCommand("copy")}catch(e){}}
+    $("smsCp").textContent="Copied ✓";
+    setTimeout(function(){if($("smsCp"))$("smsCp").textContent=smsLabel},1500);
+  };
+
+  document.querySelectorAll(".opt[data-i]").forEach(function(b){
+    b.onclick=function(){var x=n.op[b.dataset.i];go(x.n,false,x.q)};
+  });
+  document.querySelectorAll(".opt[data-jump]").forEach(function(b){
+    b.onclick=function(){go(b.dataset.jump,false)};
+  });
+  document.querySelectorAll("[data-cat]").forEach(function(b){
+    b.onclick=function(){
+      var cid=b.dataset.cat;
+      openCat=(openCat===cid)?"":cid;
+      render();
+    };
+  });
+  document.querySelectorAll("[data-openqe]").forEach(function(b){
+    b.onclick=function(){qeOpen=true;renderQuickEdit()};
+  });
+
+  if(edit){
+    $("say").oninput=function(){setOv(key,$("say").innerText,canon)};
+    $("rl").onclick=function(){delete ovs()[key];save();render()};
+  }
+
+  if(cur==="yes"){
+    $("yesAddr").oninput=function(){
+      var mvObj=ensureMover();mvObj.addr=$("yesAddr").value;save();
+      if($("smsTa"))$("smsTa").value=fillPlain(SMS_TPL.yes);
+    };
+    $("yesCell").oninput=function(){
+      var mvObj=ensureMover();mvObj.cell=$("yesCell").value;save();
+    };
+    document.querySelectorAll("[data-lk]").forEach(function(cb){
+      cb.onchange=function(){
+        var mvObj=ensureMover();mvObj.lock=mvObj.lock||{};mvObj.lock[cb.dataset.lk]=cb.checked;save();render();
+      };
+    });
+  }
+
+  if(cur==="numbers"){
+    var callOpts=[{l:"2",low:2,high:2},{l:"4–5",low:4,high:5},{l:"7",low:7,high:7},{l:"9",low:9,high:9},{l:"12",low:12,high:12}];
+    document.querySelectorAll("[data-copt]").forEach(function(b){
+      b.onclick=function(){
+        var c=callOpts[+b.dataset.copt];
+        S.s.missLow=c.low;S.s.missHigh=c.high;S.s.missLabel=c.l;S.s.miss=String(Math.round((c.low+c.high)/2));
+        save();render();
+      };
+    });
+    document.querySelectorAll("[data-jopt]").forEach(function(b){
+      b.onclick=function(){
+        S.s.job=b.dataset.jopt;
+        save();if(tab==="price"&&sideOpen)pane();render();
+      };
+    });
+    var refreshNumbersInPlace=function(){
+      if($("saymathBox"))$("saymathBox").innerHTML=buildMathInnerHtml();
+      document.querySelectorAll("[data-copt]").forEach(function(b){b.classList.toggle("on",callOpts[+b.dataset.copt].l===(S.s.missLabel||""))});
+      document.querySelectorAll("[data-jopt]").forEach(function(b){b.classList.toggle("on",+b.dataset.jopt===(+S.s.job||0))});
+    };
+    $("cm").oninput=function(){S.s.miss=$("cm").value;S.s.missLow=0;S.s.missHigh=0;S.s.missLabel="";save();refreshNumbersInPlace()};
+    $("cj").oninput=function(){S.s.job=$("cj").value;save();if(tab==="price"&&sideOpen)pane();refreshNumbersInPlace()};
+    $("togCalcBtn").onclick=function(){calcOpen=!calcOpen;render()};
+
+    if(calcOpen){
+      document.querySelectorAll("[data-k]").forEach(function(btn){
+        btn.onclick=function(){
+          var kVal=btn.getAttribute("data-k");
+          if(kVal==="C"){calcExpr="";calcAns="0";calcLastEq=false}
+          else if(kVal==="="){
+            var res=evalCalcExpr(calcExpr||calcAns);
+            calcAns=String(Math.round(res*100)/100);
+            calcExpr=calcAns;
+            calcLastEq=true;
+          }else if(/^[+\-×÷]$/.test(kVal)){
+            if(calcLastEq){calcExpr=calcAns;calcLastEq=false}
+            if(calcExpr&&/[+\-×÷]$/.test(calcExpr))calcExpr=calcExpr.slice(0,-1)+kVal;
+            else calcExpr=(calcExpr||calcAns)+kVal;
+          }else{
+            if(calcLastEq){calcExpr="";calcLastEq=false}
+            calcExpr+=kVal;
+            calcAns=String(Math.round(evalCalcExpr(calcExpr)*100)/100);
+          }
+          updateCalcDisp();
+        };
+      });
+      $("cSetCalls").onclick=function(){
+        var nVal=Math.round(evalCalcExpr(calcExpr||calcAns));
+        if(nVal>0){S.s.miss=String(nVal);S.s.missLow=0;S.s.missHigh=0;S.s.missLabel="";save();render()}
+      };
+      $("cSetJob").onclick=function(){
+        var nVal=Math.round(evalCalcExpr(calcExpr||calcAns));
+        if(nVal>0){S.s.job=String(nVal);save();if(tab==="price"&&sideOpen)pane();render()}
+      };
+      updateCalcDisp();
+    }
+  }
+
+  document.querySelectorAll(".prog i").forEach(function(e,i){e.className=i<n.st?"d":""});
+  $("bk").disabled=!hist.length;
+  $("ed").textContent="Edit: "+(edit?"ON":"off");
+  $("ed").className="tb"+(edit?" on":"");
+  $("cu").textContent=S.cue?"Cue view":"Spoken view";
+  $("cu").className="tb"+(S.cue?" ac":"");
+  updateSideVisibility();
+  renderQuickEdit();
+  if(!skip&&sideOpen)pane();
+}
+
+function go(id,back,quote){
+  if(id==="__b"){id=hist.length?hist.pop():"start"}
+  else if(!back)hist.push(cur);
+  if(quote)S.q=quote;
+  if(cur==="start"&&!back&&id==="opener")startTimer();
+  cur=N[id]?id:"start";
+  if(cur==="finish"){sideOpen=true;tab="log";stopTimer(false)}
+  if(cur==="start"&&back&&!hist.length)stopTimer(true);
+  save();render();
+}
+
+var TABS={prep:"Prep",demo:"Yard",price:"Offer",qa:"Q&A",log:"Log"};
+var YARD_STEPS=[
+  "20-second conditional forwarding turned on (same # & carrier/VoIP)",
+  "5-second dialer shutoff code tested live on owner phone",
+  "Owner & staff mobile numbers added to ignore list (no self-texts)",
+  "SMS wording approved in owner's voice + Reply STOP",
+  "Mover saved your real cell / Text-Back # in Contacts (avoids iPhone filter)",
+  "Live test call fired — owner saw instant SMS & email transcript",
+  "Free live trial started & follow-up check-in set"
+];
+function capNum(){return(S.s.caps==null||S.s.caps==="")?4:+S.s.caps}
+function closeCalcHtml(){
+  var caps=capNum(),j=(S.s.job==null||S.s.job==="")?1500:+S.s.job,m=mv()||{};
+  var est=(caps*j).toLocaleString("en-CA");
+  var nm=m.name||"there";
+  if(caps<=0){
+    return '<div class="pc qon"><b>TRIAL REVIEW: 0 QUALIFIED LEADS</b>No qualified move quote replies captured yet. Keep testing free or dial the 5-sec shutoff code anytime.</div>';
+  }
+  return '<div class="pc qon"><b>TRIAL SUMMARY PREVIEW</b>'+
+    caps+' qualified move quote replies &times; $'+j.toLocaleString("en-CA")+' avg move = ~<b>$'+est+' CAD</b> in inquiries captured. <span class="mini">(Post-trial commercial pricing redacted in public edition.)</span>'+
+    '<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--ln);font-size:.82rem"><b>Trial review talk track:</b> “Look at the emailed transcripts, '+esc(nm)+' — '+caps+' real move quote/address replies (~$'+est+' on the table), with spam, landlines, and STOP texts excluded.”</div>'+
+    '<button type="button" class="tb ac" id="dlog" style="margin-top:8px;width:100%">Log Trial Review</button></div>';
+}
+function safeCsv(v){var s=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'}
+function fld(l,f,s,v){return"<label>"+esc(l.toUpperCase())+'</label><input data-f="'+esc(f)+'" data-s="'+esc(s)+'" value="'+esc(v||"")+'">'}
+
+function pane(){
+  $("tabs").innerHTML=Object.keys(TABS).map(function(t){return'<button role="tab" aria-selected="'+(t===tab)+'" data-t="'+t+'" class="'+(t===tab?"on":"")+'" type="button">'+TABS[t]+"</button>"}).join("");
+  $("tabs").querySelectorAll("button").forEach(function(b){b.onclick=function(){tab=b.dataset.t;pane()}});
+  var h="";
+  if(tab==="prep"){
+    var m=mv(),ids=Object.keys(S.m);
+    h='<div class="row"><select id="sm" aria-label="Select mover"><option value="">— pick mover ('+ids.length+") —</option>"+ids.map(function(i){var x=S.m[i];return'<option value="'+esc(i)+'"'+(i===S.cur?" selected":"")+">"+esc(x.co||x.name||"Unnamed")+"</option>"}).join("")+'</select><button class="tb" id="nm" type="button" style="flex:0 0 auto">+ New</button><button class="tb" id="bkimp" type="button" style="flex:0 0 auto">Bulk</button>'+(m?'<button class="tb" id="dm" type="button" style="flex:0 0 auto" title="Delete current mover">&times;</button>':"")+"</div>";
+    if(bulkOpen){
+      h+='<div class="pc"><label>PASTE MOVERS (OWNER, COMPANY, ADDRESS, CELL, HOOK)</label><textarea id="btxt" rows="3" placeholder="Alex, Example Moving Co., 123 Main St, 250-555-0183, 5-truck fleet"></textarea><div class="row" style="margin-top:6px"><button class="tb ac" id="badd" type="button">Add movers</button><button class="tb" id="bcancel" type="button">Close</button></div></div>';
+    }
+    if(m){
+      h+=fld("Owner name","name","m",m.name)+fld("Company","co","m",m.co)+fld("Yard address","addr","m",m.addr)+fld("Direct cell #","cell","m",m.cell)+fld("One detail (reviews, fleet)","obs","m",m.obs)+'<label>NOTES</label><textarea data-f="notes" data-s="m" rows="2">'+esc(m.notes||"")+"</textarea>";
+    }else{
+      h+='<p class="mini" style="margin:10px 0">Tap <b>Quick Edit</b> above or <b>+ New</b> to add a mover.</p>';
+    }
+    h+='<p class="mini" style="margin-top:10px">STICKY CALL DEFAULTS</p><div class="row"><div>'+fld("Slot A","d1","s",S.s.d1)+"</div><div>"+fld("Slot B","d2","s",S.s.d2)+"</div></div>"+fld("Callback day","cb","s",S.s.cb)+fld("Your real cell #","my","s",S.s.my);
+  }
+  if(tab==="demo"){
+    var m=mv(),checks=(m&&m.yard)||{};
+    var capCur=String(S.s.caps==null?"4":S.s.caps);
+    h='<p class="mini"><b>10-Min Yard Setup</b>'+(m?' — '+esc(m.co||m.name||"Active mover"):" (pick/add mover first)")+'</p>'+
+      YARD_STEPS.map(function(st,idx){
+        var on=Boolean(checks[idx]);
+        return '<label class="chkitem'+(on?" done":"")+'"><input type="checkbox" data-yi="'+idx+'"'+(on?" checked":"")+'><span>'+esc(st)+"</span></label>";
+      }).join("")+
+      '<p class="mini" style="margin-top:10px"><b>Trial Lead Preview</b> (commercial billing terms redacted)</p>'+
+      '<div class="tchips" style="margin-bottom:6px">'+[0,1,2,3,4,5,6,7].map(function(n){
+        return '<button type="button" class="tc'+(+capCur===n?" on":"")+'" data-cap="'+n+'" style="min-height:34px;min-width:34px;padding:4px 8px">'+n+'</button>';
+      }).join("")+'</div>'+
+      '<div class="row"><div><label>QUALIFIED LEADS</label><input id="dcaps" type="number" min="0" value="'+esc(capCur)+'"></div><div><label>AVG MOVE (CAD)</label><input id="djob" type="number" min="0" value="'+esc(S.s.job||"1500")+'"></div></div>'+
+      '<div id="dcloseBox">'+closeCalcHtml()+"</div>";
+  }
+  if(tab==="price"){
+    h='<label>AVERAGE MOVE VALUE (CAD)</label><input data-f="job" data-s="s" type="number" value="'+esc(S.s.job||"")+'">'+
+      [
+        ["CORE OFFER SUMMARY","$0 upfront + 10-min live yard test + free trial. (Post-trial commercial pricing is redacted in this public copy.)"],
+        ["WHAT COUNTS AS A QUALIFIED LEAD","Only mobile callers who reply within 24 hours asking for a move quote, price, availability, or dropping their address. Full text transcript emailed as proof."],
+        ["WHAT IS EXCLUDED","Wrong numbers, hang-ups, non-replies, landlines, spam, and 'STOP' / opt-out replies never count."],
+        ["SAFETY CONTROLS","Same phone number and carrier, 20-second conditional forward, 1-hour cooldown, and a 5-second dialer shutoff code."]
+      ].map(function(c){
+        return'<div class="pc"><b>'+c[0]+"</b>"+esc(c[1])+"</div>";
+      }).join("");
+  }
+  if(tab==="qa"){
+    var qas=qaList();
+    h='<input id="qaSearch" placeholder="Filter 26 objections (e.g. TextNow, lab rat, 5 PM, CASL)..." style="margin-bottom:6px">'+(edit?'<p class="mini">Editing enabled below.</p>':'<p class="mini">Press <b>E</b> to customize answers.</p>')+'<div id="qaListBox">'+qas.map(function(x,i){
+      if(edit){
+        return'<div class="pc" data-qrow="'+i+'"><b>'+esc(x[0])+'</b><textarea data-qi="'+i+'" rows="2">'+esc(x[1])+"</textarea>"+(x[2]?'<button class="tb" data-qr="'+i+'" type="button" style="margin-top:4px">Reset</button>':"")+"</div>";
+      }
+      return'<details data-qrow="'+i+'"><summary>'+esc(x[0])+"</summary><p style='margin:6px 0 2px;font-size:.83rem'>"+sub(x[1])+"</p></details>";
+    }).join("")+'</div>';
+  }
+  if(tab==="log"){
+    var today=localDate(),L=S.log,td=L.filter(function(e){return e.t===today}),cv=td.filter(function(e){return/^(Spoke|Demo|Trial)/.test(e.res)}).length,dm=td.filter(function(e){return e.res==="Demo booked"}).length;
+    var rows=showAllLog?L:L.slice(-6);
+    h='<p class="mini">Today ('+today+"): <b>"+td.length+"</b> dials &middot; <b>"+cv+"</b> conv &middot; <b>"+dm+"</b> demos</p>"+
+      '<label>RESULT</label><select id="lr">'+["No answer / voicemail","Not the owner","Spoke — no interest","Spoke — callback","Demo booked","Trial started"].map(function(x){return"<option>"+x+"</option>"}).join("")+"</select>"+
+      '<div id="dwrap" style="display:none"><label>DEMO SLOT</label><select id="ld"><option value="'+esc(S.s.d1||"Slot A")+'">Slot A'+(S.s.d1?": "+esc(S.s.d1):"")+'</option><option value="'+esc(S.s.d2||"Slot B")+'">Slot B'+(S.s.d2?": "+esc(S.s.d2):"")+'</option><option value="__custom">Custom slot...</option></select><input id="ldc" placeholder="e.g. Tue Dec 8 at 9:00 AM at 123 Main St" style="display:none;margin-top:5px"></div>'+
+      '<label>ADDRESS / MOBILE / NOTES</label><input id="ln" placeholder="Yard street #, best cell, or next step">'+
+      '<div class="row" style="margin-top:8px"><button class="tb ac" id="ls" type="button">Save Entry</button><button class="tb" id="lsNext" type="button">Save &amp; Next Call</button></div>'+
+      (L.length?'<table>'+rows.slice().reverse().map(function(e,ri){
+        var realIdx=L.length-1-ri;
+        return"<tr><td>"+esc(e.co||e.name||"—")+'<br><span class="mini">'+esc(e.t)+(e.time?" "+esc(e.time):"")+"</span></td><td>"+esc(e.res)+(e.demo?"<br><span class='mini'>"+esc(e.demo)+"</span>":"")+"</td><td>"+esc(e.price||"")+'</td><td><button class="del" data-di="'+realIdx+'" type="button" title="Delete row">&times;</button></td></tr>';
+      }).join("")+"</table>"+(L.length>6?'<button class="tb" id="ltog" type="button" style="margin-top:6px;width:100%">'+(showAllLog?"Show last 6":"Show all ("+L.length+")")+"</button>":""):"<p class='mini'>No calls logged yet.</p>")+
+      '<div class="row" style="margin-top:8px"><button class="tb" id="lc" type="button">Copy for Sheets</button><button class="tb" id="lcsv" type="button">Download CSV</button><button class="tb" id="lu" type="button">Undo last</button></div>'+
+      '<textarea id="lt" rows="3" readonly style="margin-top:6px;display:none"></textarea>'+
+      '<details style="margin-top:10px"><summary class="mini">Backup / Restore JSON</summary><div class="row" style="margin-top:6px"><button class="tb" id="jexp" type="button">Export JSON</button><button class="tb" id="jimp" type="button">Import JSON</button></div><textarea id="jtxt" rows="3" placeholder="Paste exported JSON here to restore" style="margin-top:6px"></textarea></details>';
+  }
+  $("pane").innerHTML=h;
+  $("pane").querySelectorAll("[data-f]").forEach(function(e){
+    e.oninput=function(){
+      var f=e.dataset.f;
+      if(e.dataset.s==="s")S.s[f]=e.value;
+      else if(mv())mv()[f]=e.value;
+      save();skip=true;render();skip=false;
+    };
+  });
+  if(tab==="prep"){
+    $("sm").onchange=function(){S.cur=$("sm").value;save();render()};
+    $("nm").onclick=function(){var id="m"+Date.now();S.m[id]={name:"",co:"",obs:"",addr:"",cell:"",notes:"",lock:{},ov4:{}};S.cur=id;save();render()};
+    $("bkimp").onclick=function(){bulkOpen=!bulkOpen;pane()};
+    if($("dm"))$("dm").onclick=function(){delete S.m[S.cur];S.cur=Object.keys(S.m)[0]||"";save();render()};
+    if($("badd"))$("badd").onclick=function(){
+      var lines=$("btxt").value.split(/\r?\n/),added=0,lastId="";
+      lines.forEach(function(ln,idx){
+        ln=ln.trim();if(!ln)return;
+        var parts=ln.split(/\t|,/);
+        var id="m"+Date.now()+"_"+idx;
+        S.m[id]={name:(parts[0]||"").trim(),co:(parts[1]||"").trim(),addr:(parts[2]||"").trim(),cell:(parts[3]||"").trim(),obs:parts.slice(4).join(", ").trim(),notes:"",lock:{},ov4:{}};
+        lastId=id;added++;
+      });
+      if(added){S.cur=lastId;bulkOpen=false;save();render()}
+    };
+    if($("bcancel"))$("bcancel").onclick=function(){bulkOpen=false;pane()};
+  }
+  if(tab==="demo"){
+    $("pane").querySelectorAll("[data-yi]").forEach(function(cb){
+      cb.onchange=function(){
+        var m=ensureMover();m.yard=m.yard||{};m.yard[cb.dataset.yi]=cb.checked;save();pane();
+      };
+    });
+    var bindCloseBtn=function(){
+      if($("dlog"))$("dlog").onclick=function(){
+        var caps=capNum(),m=mv()||{};
+        S.log.push({id:Date.now(),t:localDate(),time:localTime(),name:m.name||"",co:m.co||"",res:"Trial started",note:"Trial review ("+caps+" qualified leads)",price:"",demo:""});
+        save();tab="log";pane();
+      };
+    };
+    var refreshClose=function(){
+      $("dcloseBox").innerHTML=closeCalcHtml();
+      $("pane").querySelectorAll("[data-cap]").forEach(function(b){b.classList.toggle("on",+b.dataset.cap===capNum())});
+      bindCloseBtn();
+    };
+    $("pane").querySelectorAll("[data-cap]").forEach(function(b){
+      b.onclick=function(){S.s.caps=b.dataset.cap;if($("dcaps"))$("dcaps").value=S.s.caps;save();refreshClose()};
+    });
+    $("dcaps").oninput=function(){S.s.caps=$("dcaps").value;save();refreshClose()};
+    $("djob").oninput=function(){S.s.job=$("djob").value;save();refreshClose();skip=true;render();skip=false};
+    bindCloseBtn();
+  }
+  if(tab==="qa"){
+    $("qaSearch").oninput=function(){
+      var q=$("qaSearch").value.trim().toLowerCase();
+      $("pane").querySelectorAll("[data-qrow]").forEach(function(el){
+        el.style.display=!q||el.textContent.toLowerCase().indexOf(q)!==-1?"":"none";
+      });
+    };
+    if(edit){
+      $("pane").querySelectorAll("[data-qi]").forEach(function(ta){
+        ta.oninput=function(){var i=+ta.dataset.qi;S.qa=S.qa||[];S.qa[i]=[DEFAULT_QA[i][0],ta.value];save()};
+      });
+      $("pane").querySelectorAll("[data-qr]").forEach(function(b){
+        b.onclick=function(){var i=+b.dataset.qr;if(S.qa)delete S.qa[i];save();pane()};
+      });
+    }
+  }
+  if(tab==="log"){
+    var toggleDemo=function(){$("dwrap").style.display=$("lr").value==="Demo booked"?"block":"none"};
+    $("lr").onchange=toggleDemo;toggleDemo();
+    $("ld").onchange=function(){$("ldc").style.display=$("ld").value==="__custom"?"block":"none"};
+    var saveEntry=function(advance){
+      var m=mv()||{},res=$("lr").value,demo="";
+      if(res==="Demo booked")demo=$("ld").value==="__custom"?($("ldc").value.trim()||"Custom"):$("ld").value;
+      var note=$("ln").value.trim();
+      if(m.addr&&note.indexOf(m.addr)===-1)note=(note?note+" | ":"")+m.addr;
+      if(m.cell&&note.indexOf(m.cell)===-1)note=(note?note+" | ":"")+m.cell;
+      var leak=(S.s.miss||S.s.missLabel||"")&&(S.s.job||"")?"Leak: "+(S.s.missLabel||S.s.miss)+"/wk @ $"+S.s.job:"";
+      if(leak&&/^(Demo|Spoke — callback|Trial)/.test(res)&&note.indexOf("Leak:")===-1)note=(note?note+" | ":"")+leak;
+      S.log.push({id:Date.now(),t:localDate(),time:localTime(),name:m.name||"",co:m.co||"",res:res,note:note,price:S.q,demo:demo});
+      $("ln").value="";S.q="";save();
+      if(advance){
+        qeOpen=true;hist=[];stopTimer(true);go("start",true);
+      }else{pane()}
+    };
+    $("ls").onclick=function(){saveEntry(false)};
+    $("lsNext").onclick=function(){saveEntry(true)};
+    $("pane").querySelectorAll("[data-di]").forEach(function(b){
+      b.onclick=function(){S.log.splice(+b.dataset.di,1);save();pane()};
+    });
+    if($("ltog"))$("ltog").onclick=function(){showAllLog=!showAllLog;pane()};
+    $("lu").onclick=function(){S.log.pop();save();pane()};
+    $("lc").onclick=function(){
+      var tx=S.log.map(function(e){return[e.t,e.time||"",e.name,e.co,e.res,e.price,e.demo,e.note].join("\t")}).join("\n");
+      var ta=$("lt");ta.style.display="block";ta.value=tx;ta.select();
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(tx).catch(function(){try{document.execCommand("copy")}catch(e){}});
+      }else{try{document.execCommand("copy")}catch(e){}}
+      $("lc").textContent="Copied ✓";
+      setTimeout(function(){if($("lc"))$("lc").textContent="Copy for Sheets"},1500);
+    };
+    $("lcsv").onclick=function(){
+      var head=["Date","Time","Owner","Company","Result","Tag","Demo Slot","Notes"].map(safeCsv).join(",");
+      var body=S.log.map(function(e){return[e.t,e.time||"",e.name,e.co,e.res,e.price,e.demo,e.note].map(safeCsv).join(",")}).join("\n");
+      var blob=new Blob([head+"\n"+body],{type:"text/csv;charset=utf-8"});
+      var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="call-assist-log-"+localDate()+".csv";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+    };
+    $("jexp").onclick=function(){$("jtxt").value=JSON.stringify(S)};
+    $("jimp").onclick=function(){
+      try{
+        var parsed=JSON.parse($("jtxt").value);
+        if(!parsed||typeof parsed!=="object"||!parsed.m)throw new Error("bad");
+        localStorage.setItem(KEY,JSON.stringify(parsed));
+        S=load();hist=Array.isArray(S.hist)?S.hist:[];cur=N[S.node]?S.node:"start";applyTheme();render();
+      }catch(e){$("jtxt").value="Invalid JSON backup"}
+    };
+  }
+}
+
+$("qeBtn").onclick=function(){qeOpen=!qeOpen;renderQuickEdit()};
+$("mpill").onclick=function(){qeOpen=!qeOpen;renderQuickEdit()};
+$("sideBtn").onclick=function(){sideOpen=!sideOpen;save();render()};
+$("bk").onclick=function(){if(hist.length)go(hist.pop(),true)};
+$("rs").onclick=function(){hist=[];stopTimer(true);go("start",true)};
+$("ed").onclick=function(){edit=!edit;render()};
+$("cu").onclick=function(){S.cue=!S.cue;save();render()};
+$("th").onclick=function(){var seq=["auto","dark","light"];S.theme=seq[(seq.indexOf(S.theme)+1)%seq.length];applyTheme();save()};
+$("tmr").onclick=function(){if(tOn)stopTimer(false);else startTimer()};
+$("tmr").ondblclick=function(){stopTimer(true)};
+$("b1").onclick=function(){go("fb")};
+$("b2").onclick=function(){go("hang")};
+$("b3").onclick=function(){go("sil")};
+
+document.addEventListener("keydown",function(e){
+  var t=e.target.tagName;
+  if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT"||e.target.isContentEditable)return;
+  if(e.key==="ArrowLeft")$("bk").click();
+  else if(e.key==="q"||e.key==="Q")$("qeBtn").click();
+  else if(e.key==="p"||e.key==="P")$("sideBtn").click();
+  else if(e.key==="e"||e.key==="E")$("ed").click();
+  else if(e.key==="c"||e.key==="C")$("cu").click();
+  else if(/^[1-9]$/.test(e.key)){var b=document.querySelector('.opt[data-i="'+(e.key-1)+'"]');if(b)b.click()}
+});
+
+bindQuickEdit();
+applyTheme();
+updateTimerUI();
+render();
+})();
+</script>
+</body>
+</html>

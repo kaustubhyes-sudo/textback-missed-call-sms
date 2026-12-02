@@ -1,0 +1,5 @@
+dbs:
+  - path: ${DATA_DIR}/textback.sqlite3
+    replicas:
+      - url: gs://${GCS_REPLICA_BUCKET}/litestream/textback.sqlite3
+        sync-interval: 1s
