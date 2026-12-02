@@ -13,7 +13,7 @@ Built as an independent personal project by **Kaustubh Joshi** (B.E. Mechanical 
 
 ## See it in action
 
-[![Watch the 2-minute TextBack explainer](docs/textback-explainer-poster.png)](https://github.com/kaustubhyes-sudo/textback-missed-call-sms/blob/main/docs/textback-explainer.mp4)
+[![Watch the 2-minute TextBack explainer](docs/textback-explainer-poster.png)](https://kaustubhyes-sudo.github.io/textback-missed-call-sms/docs/textback-explainer.mp4)
 
 *Click the image to watch the 2-minute motion-graphics explainer — how TextBack works, end to end. ([Download the video](docs/textback-explainer.mp4), MP4, ~19 MB.)*
 
