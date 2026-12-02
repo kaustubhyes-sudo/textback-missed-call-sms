@@ -13,6 +13,10 @@ Built as an independent personal project by **Kaustubh Joshi** (B.E. Mechanical 
 
 ## See it in action
 
+<video src="https://raw.githubusercontent.com/kaustubhyes-sudo/textback-missed-call-sms/main/docs/textback-explainer.mp4" poster="https://raw.githubusercontent.com/kaustubhyes-sudo/textback-missed-call-sms/main/docs/textback-explainer-poster.png" controls preload="none" width="100%"></video>
+
+*2-minute motion-graphics explainer — how TextBack works, end to end. [Download the video](docs/textback-explainer.mp4) (MP4, ~89 MB).*
+
 | Call Assist — the field sales tool | Admin dashboard |
 |---|---|
 | ![Call Assist V4](docs/screenshots/call-assist.png) | ![Admin dashboard](docs/screenshots/dashboard.png) |
@@ -181,6 +185,7 @@ Open `call-assist-v4-public.html` directly in any modern browser (no build step 
 - Full sanitized application source (`app.py` and the `textback/` package)
 - Container, persistence, and configuration files (`Dockerfile`, `run.sh`, `litestream.yml`, `requirements.txt`, `pyproject.toml`, `.env.example`, `.gitignore`, `.dockerignore`)
 - Redacted interactive call script (`call-assist-v4-public.html`)
+- 2-minute motion-graphics explainer video (`docs/textback-explainer.mp4`)
 - Automated secrets & redaction scan report (`SECRETS_SCAN.md`)
 
 **Intentionally excluded (kept private):**
